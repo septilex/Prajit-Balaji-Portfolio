@@ -1,4 +1,5 @@
 "use client";
+import { identity } from "@/lib/portfolio";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { X, Sparkles, CheckCircle2, Loader2, Download } from "lucide-react";
@@ -199,7 +200,7 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
             <div className="pt-1 text-center">
               <span className="text-[11px] text-[var(--fg-mute)]/75 font-syne">
                 Prefer direct contact?{" "}
-                <a href="mailto:prajitk299@gmail.com" className="text-[#ff8a3d] underline">prajitk299@gmail.com</a>
+                <a href={`mailto:${identity.email}`} className="text-[#ff8a3d] underline">{identity.email}</a>
               </span>
             </div>
           </form>
@@ -233,7 +234,7 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
           {/* Download Resume Button */}
           <div className="mt-5 flex justify-center shrink-0">
             <Magnetic strength={0.3}>
-              <a href="/Prajit_Balaji_Resume.pdf" download="Prajit_Balaji_Resume.pdf" className="font-syne group flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--fg-mute)] px-4 py-2">
+              <a href={identity.resume} download="Prajit_Balaji_Resume.pdf" className="font-syne group flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--fg-mute)] px-4 py-2">
                 <Download className="h-4 w-4" />
                 DOWNLOAD MY RESUME
               </a>

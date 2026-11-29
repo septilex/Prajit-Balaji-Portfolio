@@ -1,5 +1,6 @@
 "use client";
 
+import { backgroundRecords } from "@/lib/portfolio";
 import React from "react";
 import { motion } from "framer-motion";
 import { ScrollReveal } from "./ScrollReveal";
@@ -60,33 +61,33 @@ export const About = () => {
 
               {/* Institution */}
               <h3 className="font-geist max-w-[80%] text-[1.75rem] md:text-[3.25rem] lg:text-[5rem] font-black leading-[0.9] tracking-tighter text-[#f2ece1] dark:text-[#f2ece1] light:text-[#1a1612] scale-x-[1.25] origin-right inline-block">
-                SRM University AP
+                {backgroundRecords[0].title}
               </h3>
 
               {/* Degree */}
               <h4 className="font-syne mt-2 text-[1.375rem] md:text-[2.75rem] lg:text-[3.25rem] font-black leading-[0.9] tracking-tighter text-[#ff8a3d]">
-                B.Tech Computer Science
+                {backgroundRecords[0].organization}
               </h4>
 
               {/* Subtitle */}
               <p className="font-syne mt-4 text-base md:text-2xl lg:text-[30px] font-semibold tracking-wide text-[#a89c8d] dark:text-[#a89c8d] light:text-[#7a6f62]">
-                AI &amp; Future Technologies
+                {backgroundRecords[0].description}
               </p>
 
               {/* CGPA */}
               <div className="mt-6 flex flex-col items-end">
                 <span className="font-researcher text-[12px] md:text-[14px] font-bold uppercase tracking-[0.25em] text-[#a89c8d] dark:text-[#a89c8d] light:text-[#7a6f62]">
-                  CGPA
+                  {backgroundRecords[0].metricLabel}
                 </span>
                 <span className="mt-1 font-syne text-2xl md:text-3xl lg:text-4xl font-black tracking-tighter text-[#ff8a3d]">
-                  8.92
+                  {backgroundRecords[0].metric}
                 </span>
               </div>
 
               {/* Location & years */}
               <div className="mt-4 flex flex-col items-end gap-1 font-researcher text-[9px] md:text-[10px] font-bold uppercase tracking-[0.25em] text-[#a89c8d] dark:text-[#a89c8d] light:text-[#7a6f62]">
-                <span>Amaravati, Andhra Pradesh</span>
-                <span>2024 &ndash; Present</span>
+                <span>{backgroundRecords[0].location}</span>
+                <span>{backgroundRecords[0].dates}</span>
               </div>
             </div>
           </ScrollReveal>
@@ -128,33 +129,33 @@ export const About = () => {
 
               {/* Institution */}
               <h3 className="font-geist max-w-[80%] text-[1.75rem] md:text-[3.25rem] lg:text-[5rem] font-black leading-[0.9] tracking-tighter text-[#f2ece1] dark:text-[#f2ece1] light:text-[#1a1612] inline-block scale-x-[1.25] origin-left">
-                Geethanjali Olympiad School
+                {backgroundRecords[1].title}
               </h3>
 
               {/* Board */}
               <h4 className="font-syne mt-2 text-[1.375rem] md:text-[2.75rem] lg:text-[3.25rem] font-black leading-[0.9] tracking-tighter text-[#ff8a3d]">
-                CBSE
+                {backgroundRecords[1].organization}
               </h4>
 
               {/* Subjects */}
               <p className="mt-4 font-syne text-base md:text-2xl lg:text-[30px] font-semibold tracking-wide text-[#a89c8d] dark:text-[#a89c8d] light:text-[#7a6f62]">
-                Physics &bull; Chemistry &bull; Biology
+                {backgroundRecords[1].description}
               </p>
 
               {/* Percentage */}
               <div className="mt-6 flex flex-col items-start">
                 <span className="font-researcher text-[12px] md:text-[14px] font-bold uppercase tracking-[0.25em] text-[#a89c8d] dark:text-[#a89c8d] light:text-[#7a6f62]">
-                  Percentage
+                  {backgroundRecords[1].metricLabel}
                 </span>
                 <span className="mt-1 font-syne text-2xl md:text-3xl lg:text-4xl font-black tracking-tighter text-[#ff8a3d]">
-                  93%
+                  {backgroundRecords[1].metric}
                 </span>
               </div>
 
               {/* Location & years */}
               <div className="mt-4 flex flex-col items-start gap-1 font-researcher text-[9px] md:text-[10px] font-bold uppercase tracking-[0.25em] text-[#a89c8d] dark:text-[#a89c8d] light:text-[#7a6f62]">
-                <span>Greater Bengaluru, Karnataka</span>
-                <span>2022 &ndash; 2024</span>
+                <span>{backgroundRecords[1].location}</span>
+                <span>{backgroundRecords[1].dates}</span>
               </div>
             </div>
           </ScrollReveal>
@@ -196,33 +197,33 @@ export const About = () => {
 
               {/* Institution/Role */}
               <h3 className="font-geist max-w-[80%] text-[1.75rem] md:text-[3.25rem] lg:text-[5rem] font-black leading-[0.9] tracking-tighter text-[#f2ece1] dark:text-[#f2ece1] light:text-[#1a1612] inline-block scale-x-[1.25] origin-right">
-                Google Student Ambassador
+                {backgroundRecords[2].title}
               </h3>
 
               {/* Organization */}
               <h4 className="font-syne mt-2 text-[1.375rem] md:text-[2.75rem] lg:text-[3.25rem] font-black leading-[0.9] tracking-tighter text-[#ff8a3d]">
-                Google Student Ambassadors (India)
+                {backgroundRecords[2].organization}
               </h4>
 
               {/* Description */}
               <p className="font-syne mt-6 max-w-2xl text-sm md:text-xl lg:text-[22px] font-medium leading-relaxed tracking-wide text-[#a89c8d] dark:text-[#a89c8d] light:text-[#7a6f62]">
-                Selected to drive Google Gemini AI awareness across campus. Organized workshops, technical sessions, and community events centered around AI, cloud computing, and emerging technologies.
+                {backgroundRecords[2].description}
               </p>
 
               {/* Metric */}
               <div className="mt-8 flex flex-col items-end">
                 <span className="font-researcher text-[12px] md:text-[14px] font-bold uppercase tracking-[0.25em] text-[#a89c8d] dark:text-[#a89c8d] light:text-[#7a6f62]">
-                  Duration
+                  {backgroundRecords[2].metricLabel}
                 </span>
                 <span className="mt-1 font-syne text-2xl md:text-3xl lg:text-4xl font-black tracking-tighter text-[#ff8a3d]">
-                  3 MONTHS
+                  {backgroundRecords[2].metric}
                 </span>
               </div>
 
               {/* Location & years */}
               <div className="mt-4 flex flex-col items-end gap-1 font-researcher text-[9px] md:text-[10px] font-bold uppercase tracking-[0.25em] text-[#a89c8d] dark:text-[#a89c8d] light:text-[#7a6f62]">
-                <span>Andhra Pradesh, India &middot; Remote</span>
-                <span>May 2026 &ndash; Jul 2026</span>
+                <span>{backgroundRecords[2].location}</span>
+                <span>{backgroundRecords[2].dates}</span>
               </div>
             </div>
           </ScrollReveal>
@@ -264,33 +265,33 @@ export const About = () => {
 
               {/* Institution/Role */}
               <h3 className="font-geist max-w-[80%] text-[1.75rem] md:text-[3.25rem] lg:text-[5rem] font-black leading-[0.9] tracking-tighter text-[#f2ece1] dark:text-[#f2ece1] light:text-[#1a1612] inline-block scale-x-[1.25] origin-left">
-                Data Analyst Intern
+                {backgroundRecords[3].title}
               </h3>
 
               {/* Organization */}
               <h4 className="font-syne mt-2 text-[1.375rem] md:text-[2.75rem] lg:text-[3.25rem] font-black leading-[0.9] tracking-tighter text-[#ff8a3d]">
-                Unified Mentor
+                {backgroundRecords[3].organization}
               </h4>
 
               {/* Description */}
               <p className="font-syne mt-6 max-w-2xl text-sm md:text-xl lg:text-[22px] font-medium leading-relaxed tracking-wide text-[#a89c8d] dark:text-[#a89c8d] light:text-[#7a6f62]">
-                Worked on logistics optimization for Nassau Candy Distributor, analyzing shipping routes, lead-time predictions, factory relocation recommendations, and business intelligence.
+                {backgroundRecords[3].description}
               </p>
 
               {/* Metric */}
               <div className="mt-8 flex flex-col items-start">
                 <span className="font-researcher text-[12px] md:text-[14px] font-bold uppercase tracking-[0.25em] text-[#a89c8d] dark:text-[#a89c8d] light:text-[#7a6f62]">
-                  Duration
+                  {backgroundRecords[3].metricLabel}
                 </span>
                 <span className="mt-1 font-syne text-2xl md:text-3xl lg:text-4xl font-black tracking-tighter text-[#ff8a3d]">
-                  2 MONTHS
+                  {backgroundRecords[3].metric}
                 </span>
               </div>
 
               {/* Location & years */}
               <div className="mt-4 flex flex-col items-start gap-1 font-researcher text-[9px] md:text-[10px] font-bold uppercase tracking-[0.25em] text-[#a89c8d] dark:text-[#a89c8d] light:text-[#7a6f62]">
-                <span>Greater Bengaluru Area &middot; Remote</span>
-                <span>Jun 2026 &ndash; Jul 2026</span>
+                <span>{backgroundRecords[3].location}</span>
+                <span>{backgroundRecords[3].dates}</span>
               </div>
             </div>
           </ScrollReveal>

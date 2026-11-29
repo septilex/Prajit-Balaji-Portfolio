@@ -1,15 +1,9 @@
 "use client";
+import { portfolioStats as STATS } from "@/lib/portfolio";
 
 import React, { useEffect, useRef, useState } from "react";
 
-const STATS = [
-  { value: "10+", label: "PROJECTS BUILT" },
-  { value: "3", label: "AI MODELS" },
-  { value: "2+", label: "YEARS CODING" },
-  { value: "500+", label: "COMMITS" },
-  { value: "96.8%", label: "MODEL ACCURACY" },
-  { value: "∞", label: "COFFEE ☕" },
-];
+
 
 // Counts up from 0 to the numeric part of `value` once `started` is true.
 // Non-numeric values (like "∞") render as-is.

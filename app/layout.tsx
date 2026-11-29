@@ -4,8 +4,6 @@ import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import localFont from "next/font/local";
 import "./globals.css";
-import { CursorGlow } from "@/components/CursorGlow";
-import { CustomCursor } from "@/components/CustomCursor";
 
 import { cn } from "@/lib/utils";
 
@@ -95,8 +93,6 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased min-h-screen">
-          <CustomCursor />
-          <CursorGlow />
           {children}
       </body>
     </html>

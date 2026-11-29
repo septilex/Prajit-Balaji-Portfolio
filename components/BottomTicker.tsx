@@ -1,29 +1,9 @@
 "use client";
+import { tickerItems as ITEMS } from "@/lib/portfolio";
 
 import { useRef, useState, useEffect } from "react";
 
-const ITEMS = [
-  "REACT",
-  "NEXT.JS",
-  "TYPESCRIPT",
-  "PYTHON",
-  "LLMS",
-  "RAG",
-  "GEN AI",
-  "CLOUD",
-  "FULL STACK",
-  "NODE.JS",
-  "DOCKER",
-  "AWS",
-  "OPENAI",
-  "PROMPT ENGINEERING",
-  "AI AGENTS",
-  "REST APIS",
-  "POSTGRESQL",
-  "MONGODB",
-  "© 2026 PRAJIT BALAJI",
-  "SCROLL TO EXPLORE",
-];
+
 
 /** Orange diamond separator */
 function Sep() {

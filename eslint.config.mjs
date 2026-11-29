@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated local browser evidence and one-off QA scripts (also gitignored).
+    "scratch/**",
   ]),
 ]);
 

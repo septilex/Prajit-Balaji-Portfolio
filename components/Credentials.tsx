@@ -1,79 +1,14 @@
 "use client";
+import { CREDENTIALS } from "@/lib/portfolio";
 
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ExternalLink, CheckCircle2 } from "lucide-react";
 import Image from "next/image";
 
-export type Credential = {
-  id: string;
-  tickerLabel: string;
-  title: string;
-  issuer: string;
-  date: string;
-  description: string;
-  skills: string[];
-  imageSrc: string;
-  verifyUrl?: string;
-};
 
-export const CREDENTIALS: Credential[] = [
-  {
-    id: "google-ai-pro",
-    tickerLabel: "Google AI Professional",
-    title: "Google AI Professional Certificate",
-    issuer: "Google Career Certificates",
-    date: "June 7, 2026",
-    description: "Demonstrated fluency in AI, completing 7 courses on applying AI to brainstorming, research, communication, content creation, data analysis, and coding. Built a portfolio of 20+ artifacts using AI, vibe-coded a custom AI solution, and leveraged AI tools responsibly to solve real workplace challenges.",
-    skills: ["AI Fundamentals", "Brainstorming & Planning", "Research & Insights", "Content Creation", "Data Analysis", "App Building"],
-    imageSrc: "/certifications/Google AI.jpg",
-    verifyUrl: "https://www.linkedin.com/in/prajit-balaji-kalidindi-2b706a36a/overlay/Certifications/559499110/treasury/?profileId=ACoAAFt9SysBUj6heYrOZ1_DwJZQvMEbJs3izAg"
-  },
-  {
-    id: "google-ai-essentials",
-    tickerLabel: "Google AI Essentials",
-    title: "Google AI Essentials",
-    issuer: "Google Career Certificates",
-    date: "May 30, 2026",
-    description: "Competent in using AI tools responsibly and improving productivity across workflows. Completed hands-on practice designed to build AI skills, maximize productivity, and discover the art of prompting.",
-    skills: ["Introduction to AI", "Maximize Productivity", "Art of Prompting", "Responsible AI"],
-    imageSrc: "/certifications/Google AI Essentials.jpg",
-    verifyUrl: "https://www.linkedin.com/in/prajit-balaji-kalidindi-2b706a36a/overlay/Certifications/51308577/treasury/?profileId=ACoAAFt9SysBUj6heYrOZ1_DwJZQvMEbJs3izAg"
-  },
-  {
-    id: "nvidia-prompt-eng",
-    tickerLabel: "Prompt Engineering",
-    title: "Building LLM Applications With Prompt Engineering",
-    issuer: "NVIDIA",
-    date: "May 25, 2026",
-    description: "Demonstrated competence in the completion of Building LLM Applications With Prompt Engineering. Validated skills in interacting with Large Language Models and crafting effective prompts for complex AI applications.",
-    skills: ["LLMs", "Prompt Engineering", "AI Application Development"],
-    imageSrc: "/certifications/NVIDIA Prompt Engineering.jpg",
-    verifyUrl: "https://www.linkedin.com/in/prajit-balaji-kalidindi-2b706a36a/overlay/Certifications/1935341866/treasury/?profileId=ACoAAFt9SysBUj6heYrOZ1_DwJZQvMEbJs3izAg"
-  },
-  {
-    id: "nvidia-gen-ai",
-    tickerLabel: "Generative AI",
-    title: "Generative AI Explained",
-    issuer: "NVIDIA",
-    date: "May 25, 2026",
-    description: "Demonstrated competence in the core concepts of Generative AI, understanding how these models are built, trained, and deployed to solve complex real-world problems.",
-    skills: ["Generative AI", "Deep Learning Concepts", "AI Workflows"],
-    imageSrc: "/certifications/NVIDIA Generative AI.jpg",
-    verifyUrl: "https://www.linkedin.com/in/prajit-balaji-kalidindi-2b706a36a/overlay/Certifications/1935582351/treasury/?profileId=ACoAAFt9SysBUj6heYrOZ1_DwJZQvMEbJs3izAg"
-  },
-  {
-    id: "jpmc-swe",
-    tickerLabel: "Software Engineering",
-    title: "Software Engineering Job Simulation",
-    issuer: "JPMorgan Chase & Co. (Forage)",
-    date: "May 29, 2026",
-    description: "Completed practical tasks in a simulated corporate environment, gaining hands-on experience in project setup, systems integration, and backend API development.",
-    skills: ["Project Setup", "Kafka Integration", "H2 Integration", "REST API", "Java Backend"],
-    imageSrc: "/certifications/JP Morgan Job Simulation Kafka & Java.jpg",
-    verifyUrl: "https://www.linkedin.com/in/prajit-balaji-kalidindi-2b706a36a/overlay/Certifications/1935994035/treasury/?profileId=ACoAAFt9SysBUj6heYrOZ1_DwJZQvMEbJs3izAg"
-  }
-];
+
+
 
 export function Credentials() {
   const [activeId, setActiveId] = useState(CREDENTIALS[0].id);
@@ -269,3 +204,5 @@ export function Credentials() {
     </section>
   );
 }
+
+export { CREDENTIALS, type Credential } from "@/lib/portfolio";

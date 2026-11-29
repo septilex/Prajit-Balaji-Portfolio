@@ -1,19 +1,8 @@
 "use client";
+import { identity, heroStats as STATS } from "@/lib/portfolio";
 
 import { motion } from "framer-motion";
 import { Download } from "lucide-react";
-
-interface Stat {
-  value: string;
-  label: string;
-  accent?: boolean;
-}
-
-const STATS: Stat[] = [
-  { value: "12+", label: "Projects Shipped" },
-  { value: "3", label: "Years Building" },
-  { value: "∞", label: "Curiosity", accent: true },
-];
 
 /**
  * StatsCard — floating glass card with key stats and a resume download button.
@@ -82,7 +71,7 @@ export function StatsCard() {
 
       {/* Resume CTA */}
       <a
-        href="/Prajit_Balaji_Resume.pdf"
+        href={identity.resume}
         download="Prajit_Balaji_Resume.pdf"
         aria-label="Download my resume"
         className="glass-corner-btn group relative z-10 flex items-center justify-center gap-2.5 px-6 py-3 md:py-5"

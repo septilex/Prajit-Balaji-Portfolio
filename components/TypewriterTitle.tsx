@@ -1,15 +1,11 @@
 "use client";
+import { roles as TITLES } from "@/lib/portfolio";
 
 import React, { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { onIntroPhase } from "@/lib/intro";
 
-const TITLES = [
-  "Full Stack Developer",
-  "ML Engineer",
-  "React Developer",
-  "UI/UX Enthusiast",
-];
+
 
 const cursorAnimate = { opacity: [1, 0] };
 const cursorTransition = { duration: 0.8, repeat: Infinity, ease: "linear" as const };
