@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
 import Image from "next/image";
 import { Download, Code2 as Github, BriefcaseBusiness as Linkedin, Mail, Camera as Instagram } from "lucide-react";
 import { backgroundRecords, biography, heroStats, identity, portfolioStats, roles, tickerItems, timeline } from "@/lib/portfolio";
@@ -15,7 +16,11 @@ import { SectionHeading } from "./MobileSectionHeading";
 import s from "./mobile.module.css";
 
 export default function MobilePortfolio() {
-  const [firstName, lastName] = identity.name.toUpperCase().split(" ");
+  // Match the desktop Hero name's scroll-linked exit.
+  const { scrollY } = useScroll();
+  const heroScale = useTransform(scrollY, [0, 700], [1, 0.9]);
+  const heroOpacity = useTransform(scrollY, [0, 700], [1, 0.15]);
+  const heroY = useTransform(scrollY, [0, 700], [0, 60]);
   useEffect(() => {
     // Restore incoming anchors after the selected presentation has loaded.
     const id = decodeURIComponent(window.location.hash.slice(1));
@@ -27,9 +32,8 @@ export default function MobilePortfolio() {
       <section id="hero" className={`${s.section} ${s.hero}`}>
         <div className={s.heroCopy}>
           <p className={s.availability}><span /> Available for projects · 2026</p>
-          <h1>{firstName}<br /><span>{lastName}.</span></h1>
+          <motion.h1 style={{ scale: heroScale, opacity: heroOpacity, y: heroY }}><Image src="/mobile-hero-name.png" alt="PRAJIT BALAJI" width={1686} height={933} loading="eager" unoptimized /></motion.h1>
           <p className={s.heroTitle}>{identity.title}</p>
-          <p className={s.heroIntro}>{identity.intro}</p>
           <div className={s.actions}><a className={s.primary} href="#projects">Explore my work</a><a className={s.secondary} href={identity.resume} download><Download size={17} /> Résumé</a></div>
         </div>
         <div className={s.heroScene}><MobileDino /><p className={s.sceneCaption}>A little curiosity. A lot of possibility.</p></div>

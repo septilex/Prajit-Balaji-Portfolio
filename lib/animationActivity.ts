@@ -1,9 +1,9 @@
 import { onIntroPhase } from "./intro";
 
 /** Stop expensive render loops outside the viewport, in background tabs, and during the intro. */
-export function observeAnimationActivity(element: Element, onChange: (active: boolean) => void) {
+export function observeAnimationActivity(element: Element, onChange: (active: boolean) => void, waitForIntro = true) {
   let visible = false;
-  let ready = false;
+  let ready = !waitForIntro;
   let active = false;
   const update = () => {
     const next = visible && ready && !document.hidden;

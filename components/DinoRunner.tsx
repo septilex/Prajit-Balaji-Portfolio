@@ -259,7 +259,7 @@ interface Particle { x: number; y: number; vx: number; vy: number; life: number;
 
 // ── Component ──────────────────────────────────────────────────────────────
 
-export function DinoRunner() {
+export function DinoRunner({ inline = false, className }: { inline?: boolean; className?: string }) {
   const cvs = useRef<HTMLCanvasElement>(null);
   const rid = useRef(0);
   const currentWeapon = useRef<WeaponType>("mp5");
@@ -275,7 +275,7 @@ export function DinoRunner() {
 
     const wpnType = currentWeapon.current;
 
-    let W = 0, H = 0, PX = 2.5;
+    let W = 0, H = 0, PX = 2.5, skyPadding = 0;
 
     // Mutable animation state
     let gOff = 0;
@@ -297,6 +297,33 @@ export function DinoRunner() {
     let petJumpY = 0, petJumpVel = 0, petIsJumping = false;
     const GRAVITY = 0.6;
     const JUMP_FORCE = -9.0;
+    const jump = (force = JUMP_FORCE) => {
+      if (isJumping) return;
+      isJumping = true;
+      jumpVel = force;
+    };
+    let pointerStart: { x: number; y: number } | null = null;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.isPrimary && event.button === 0) pointerStart = { x: event.clientX, y: event.clientY };
+    };
+    const onPointerUp = (event: PointerEvent) => {
+      if (event.isPrimary && event.button === 0 && pointerStart &&
+          Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) < 12) jump();
+      pointerStart = null;
+    };
+    const onPointerCancel = () => { pointerStart = null; };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code === "Space" || event.code === "ArrowUp") {
+        event.preventDefault();
+        jump();
+      }
+    };
+    if (inline) {
+      el.addEventListener("pointerdown", onPointerDown);
+      el.addEventListener("pointerup", onPointerUp);
+      el.addEventListener("pointercancel", onPointerCancel);
+      el.addEventListener("keydown", onKeyDown);
+    }
 
     const DINO_FILES = [
       "/01_astronaut_dino.png",
@@ -328,6 +355,13 @@ export function DinoRunner() {
     const petCanvases: SpriteImage[] = [];
     let petsLoaded = false;
     let petAspect = 1.0;
+    // Reserve enough left-side room for the companion and weapon recoil.
+    const dinoPositionX = () => {
+      if (!inline) return W * 0.12;
+      const companion = petCanvases[chosenDinoIdx % (petCanvases.length || 1)];
+      const aspect = companion ? companion.width / companion.height : 1.15;
+      return Math.max(W * 0.12, 34 * PX * .6 * aspect + PX * 17 + 12);
+    };
 
     // Sprites are cleaned up in a Web Worker while the intro plays (see
     // dinoSprites.ts), so the dino and pet are both ready the moment the
@@ -351,7 +385,7 @@ export function DinoRunner() {
     const spawnInitialBirds = () => {
       const bands: ('upper' | 'middle' | 'lower')[] = ['upper', 'middle', 'lower'];
       const isDeagle = currentWeapon.current === 'deagle';
-      const numBirds = isDeagle ? 8 : 10; // Less initial birds in Deagle mode for scattering
+      const numBirds = isDeagle ? 8 : 10; // Original starting population.
 
       // Spawn birds spread across the sky
       for (let i = 0; i < numBirds; i++) {
@@ -371,7 +405,7 @@ export function DinoRunner() {
         const speedMult = isDeagle ? 0.35 : 1.0;
         const speed = (2 + Math.random() * 3) * (PX / 2.5) * speedMult;
         // Direct target dino
-        const dinoCX = W * 0.12 + (34 * PX * 1.15) * 0.5;
+        const dinoCX = dinoPositionX() + (34 * PX * 1.15) * 0.5;
         const dinoCY = H * 0.78 - (34 * PX) * 0.5;
         const angle = Math.atan2(dinoCY - spawnY, dinoCX - spawnX);
 
@@ -394,10 +428,14 @@ export function DinoRunner() {
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const r = el.getBoundingClientRect();
-      W = r.width; H = r.height;
-      el.width = W * dpr; el.height = H * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      PX = W > 1200 ? 2.5 : W > 768 ? 2.0 : 1.6;
+      // Scale the entire phone scene while preserving jump physics in world coordinates.
+      const sceneScale = inline && r.width < 700 ? 0.5 : 1;
+      const topInset = inline && r.width < 700 ? 48 : 0;
+      skyPadding = topInset / sceneScale;
+      W = r.width / sceneScale; H = (r.height - topInset) / sceneScale;
+      el.width = Math.round(r.width * dpr); el.height = Math.round(r.height * dpr);
+      ctx.setTransform(dpr * sceneScale, 0, 0, dpr * sceneScale, 0, topInset * dpr);
+      PX = inline ? (r.width >= 700 ? 2.5 : 2.2) : W > 1200 ? 2.5 : W > 768 ? 2.0 : 1.6;
 
       if (!init) {
         // Spread large clouds evenly across the entire screen and off-screen right
@@ -429,6 +467,8 @@ export function DinoRunner() {
     };
     resize();
     window.addEventListener("resize", resize);
+    const resizeObserver = inline ? new ResizeObserver(resize) : null;
+    resizeObserver?.observe(el);
 
     const stamp = (
       sprite: [number, number][],
@@ -443,7 +483,6 @@ export function DinoRunner() {
 
     const gy = () => H * 0.78;
     const SPD = 2.0;
-    const DINO_X_FRAC = 0.12;
 
     let prev = 0;
 
@@ -452,7 +491,7 @@ export function DinoRunner() {
       prev = t;
       const g = gy();
       const v = SPD * dt;
-      const dinoX = W * DINO_X_FRAC;
+      const dinoX = dinoPositionX();
       // Target rendered size matching existing scale
       const dinoTargetH = 34 * PX;
       const dinoTargetW = dinoTargetH * (dinoAspect || 1.15);
@@ -497,10 +536,7 @@ export function DinoRunner() {
           const triggerDist = o.type === "tree" ? 35 : 28;
           
           if (dist > 0 && dist < triggerDist) {
-            isJumping = true;
-            if (o.type === "sm") jumpVel = -9.0;
-            else if (o.type === "md") jumpVel = -10.5;
-            else jumpVel = -12.0; // lg and tree
+            jump(o.type === "sm" ? -9.0 : o.type === "md" ? -10.5 : -12.0);
             break;
           }
         }
@@ -770,8 +806,7 @@ export function DinoRunner() {
         const bands: ('upper' | 'middle' | 'lower')[] = ['upper', 'middle', 'lower'];
         const chosenBand = bands[Math.floor(Math.random() * bands.length)];
         spawnBird(chosenBand);
-        // Staggered spawning: spawn another bird quickly sometimes
-        // In Deagle mode, skip staggered spawning to keep them scattered
+        // Original staggered spawning, including occasional pairs.
         if (wpnType !== 'deagle' && Math.random() > 0.5 && bds.length < MAX_BIRDS) {
           const secondBand = bands[Math.floor(Math.random() * bands.length)];
           spawnBird(secondBand);
@@ -813,7 +848,7 @@ export function DinoRunner() {
       cls = cls.filter(c => c.x > -100);
 
       // ── RENDER ──
-      ctx.clearRect(0, 0, W, H);
+      ctx.clearRect(0, -skyPadding, W, H + skyPadding);
 
       // Clouds
       for (const c of cls) {
@@ -1077,7 +1112,7 @@ export function DinoRunner() {
       cancelAnimationFrame(rid.current);
       prev = 0;
       if (active) rid.current = requestAnimationFrame(frame);
-    });
+    }, !inline);
 
     return () => {
       cancelStart();
@@ -1085,8 +1120,13 @@ export function DinoRunner() {
       spriteJob.cancel();
       cancelAnimationFrame(rid.current);
       window.removeEventListener("resize", resize);
+      resizeObserver?.disconnect();
+      el.removeEventListener("pointerdown", onPointerDown);
+      el.removeEventListener("pointerup", onPointerUp);
+      el.removeEventListener("pointercancel", onPointerCancel);
+      el.removeEventListener("keydown", onKeyDown);
     };
-  }, []);
+  }, [inline]);
 
   return (
     <canvas
@@ -1095,9 +1135,12 @@ export function DinoRunner() {
       // and bird lanes are fractions of the canvas height, so every bird and
       // particle stays inside the strip and never crosses the hero text.
       // md+: the original full-hero canvas.
-      className="absolute inset-x-0 bottom-0 h-[170px] w-full pointer-events-none md:top-0 md:h-full"
+      className={className ?? "absolute inset-x-0 bottom-0 h-[170px] w-full pointer-events-none md:top-0 md:h-full"}
       style={{ zIndex: 1 }}
-      aria-hidden="true"
+      aria-hidden={inline ? undefined : true}
+      role={inline ? "button" : undefined}
+      tabIndex={inline ? 0 : undefined}
+      aria-label={inline ? "Dinosaur runner. Tap or press Space to jump." : undefined}
     />
   );
 }
