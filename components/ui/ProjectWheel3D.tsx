@@ -226,65 +226,66 @@ const glassStyles = `
     [data-open="true"] .pw-item, [data-open="false"] .pw-item { animation-duration: 0.01s; animation-delay: 0s; }
   }
 
-  .glass-btn-white {
+  /* GitHub and Vercel / Live: the same brushed gold as Hire Me at rest. On hover
+     a ready-painted white button with black letters fades in over it. */
+  .project-btn {
     cursor: pointer;
-    color: #000000;
-    /* Opaque enough to read as frosted without a live backdrop blur. */
-    background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(232,231,228,0.86) 100%);
+    color: var(--ink);
+    background:
+      linear-gradient(180deg, rgba(255, 246, 214, 0.6) 0%, rgba(255, 246, 214, 0) 45%, rgba(109, 69, 19, 0.3) 100%),
+      url("/textures/gold.webp") center / 320px 320px;
+    border: 1px solid rgba(109, 69, 19, 0.55);
+    border-top-color: rgba(255, 240, 200, 0.9);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 246, 214, 0.9),
+      inset 0 -2px 5px rgba(109, 69, 19, 0.45),
+      0 12px 20px -6px rgba(43, 48, 54, 0.45),
+      0 0 18px rgba(243, 205, 117, 0.7),
+      0 0 36px rgba(243, 205, 117, 0.4);
+    font-weight: 700;
+    text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55);
+    transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s, text-shadow 0.25s, color 0.25s;
+    margin-bottom: 6px;
+  }
+  .project-btn::before, .project-btn::after {
+    content: "";
+    position: absolute;
+    z-index: -1; /* above the gold, below the letters */
+    opacity: 0;
+    transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+  }
+  .project-btn::before {
+    inset: -1px;
+    border-radius: inherit;
+    background: linear-gradient(180deg, #fefefd 0%, #e9e8e5 100%);
     border: 1px solid rgba(0,0,0,0.1);
-    border-top: 1px solid rgba(255,255,255,0.9);
-    box-shadow: 
+    border-top-color: rgba(255,255,255,0.9);
+    box-shadow:
       inset 0 1px 1px rgba(255,255,255,1),
       inset 0 -2px 6px rgba(0,0,0,0.15),
       0 6px 0px rgba(170,170,170,0.6),
       0 6px 4px rgba(255,255,255,0.3),
       0 14px 20px rgba(0,0,0,0.15),
       0 0 15px rgba(255,255,255,0.4);
-    /* A tight black halo thickens the thin letters so they read as solid black */
-    font-weight: 700;
-    text-shadow: 0 0 1px rgba(0,0,0,0.9), 0 0 5px rgba(0,0,0,0.35);
-    transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1), text-shadow 0.25s, color 0.25s, background 0.3s;
-    margin-bottom: 6px;
   }
-  .glass-btn-white:hover {
-    color: #ffffff;
-    background: linear-gradient(180deg, rgba(255,255,255,0.85) 0%, rgba(240,240,240,0.5) 100%);
-    border-top: 1px solid rgba(255,255,255,1);
-    box-shadow: 
-      inset 0 1px 2px rgba(255,255,255,1),
-      inset 0 -2px 6px rgba(0,0,0,0.15),
-      0 6px 0px rgba(170,170,170,0.6),
-      0 6px 6px rgba(255,255,255,0.5),
-      0 16px 25px rgba(0,0,0,0.2),
-      0 0 35px rgba(255,255,255,0.8);
-    text-shadow: 0 0 12px rgba(255,255,255,1), 0 0 20px rgba(255,255,255,0.8);
-  }
-  .glass-btn-white:active {
-    transform: translateY(6px);
-    box-shadow: 
-      inset 0 1px 1px rgba(255,255,255,0.8),
-      inset 0 -1px 4px rgba(0,0,0,0.1),
-      0 0px 0px rgba(170,170,170,0.6),
-      0 0px 0px rgba(255,255,255,0.3),
-      0 4px 10px rgba(0,0,0,0.1),
-      0 0 20px rgba(255,255,255,0.6);
-  }
-
-  /* Reflection highlights */
-  .glass-btn-white::before {
-    content: '';
-    position: absolute;
+  /* Reflection on the white */
+  .project-btn::after {
     top: 0;
     left: 8%;
     right: 8%;
     height: 40%;
-    background: linear-gradient(180deg, rgba(255,255,255,0.15) 0%, transparent 100%);
-    border-radius: 50px 50px 0 0;
-    pointer-events: none;
-  }
-  .glass-btn-white::before {
     background: linear-gradient(180deg, rgba(255,255,255,0.6) 0%, transparent 100%);
+    border-radius: 50px 50px 0 0;
   }
+  .project-btn:hover::before, .project-btn:hover::after { opacity: 1; }
+  .project-btn:hover {
+    color: #000000;
+    box-shadow: none;
+    /* A tight black halo thickens the thin letters so they read as solid black */
+    text-shadow: 0 0 1px rgba(0,0,0,0.9), 0 0 5px rgba(0,0,0,0.35);
+  }
+  .project-btn:active { transform: translateY(2px) scale(0.97); }
 `;
 
 export function ProjectWheel3D({
@@ -644,7 +645,7 @@ export function ProjectWheel3D({
                       target="_blank"
                       rel="noopener noreferrer"
                       tabIndex={open ? 0 : -1}
-                      className="glass-btn-white relative z-50 inline-flex items-center gap-2 rounded-full px-6 py-2.5 md:px-8 md:py-3 font-researcher text-[9px] md:text-[12px] uppercase tracking-widest cursor-pointer select-auto"
+                      className="project-btn relative z-50 inline-flex items-center gap-2 rounded-full px-6 py-2.5 md:px-8 md:py-3 font-researcher text-[9px] md:text-[12px] uppercase tracking-widest cursor-pointer select-auto"
                     >
                       Vercel / Live
                     </a>
@@ -657,7 +658,7 @@ export function ProjectWheel3D({
                       target="_blank"
                       rel="noopener noreferrer"
                       tabIndex={open ? 0 : -1}
-                      className="glass-btn-white relative z-50 inline-flex items-center gap-2 rounded-full px-6 py-2.5 md:px-8 md:py-3 font-researcher text-[9px] md:text-[12px] uppercase tracking-widest cursor-pointer select-auto"
+                      className="project-btn relative z-50 inline-flex items-center gap-2 rounded-full px-6 py-2.5 md:px-8 md:py-3 font-researcher text-[9px] md:text-[12px] uppercase tracking-widest cursor-pointer select-auto"
                     >
                       GitHub
                     </a>
@@ -700,7 +701,7 @@ export function ProjectWheel3D({
                     target="_blank"
                     rel="noopener noreferrer"
                     tabIndex={open ? 0 : -1}
-                    className="glass-btn-white relative z-50 inline-flex items-center gap-2 rounded-full px-6 py-2.5 md:px-8 md:py-3 font-researcher text-[9px] md:text-[12px] uppercase tracking-widest cursor-pointer select-auto"
+                    className="project-btn relative z-50 inline-flex items-center gap-2 rounded-full px-6 py-2.5 md:px-8 md:py-3 font-researcher text-[9px] md:text-[12px] uppercase tracking-widest cursor-pointer select-auto"
                   >
                     Vercel / Live
                   </a>

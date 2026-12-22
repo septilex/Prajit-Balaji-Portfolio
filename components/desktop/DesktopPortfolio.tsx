@@ -460,7 +460,7 @@ export default function DesktopPortfolio() {
         .glass-hover-white:hover svg {
           filter: drop-shadow(0 0 4px rgba(var(--gold-rgb),1)) drop-shadow(0 0 9px rgba(var(--gold-rgb),1)) drop-shadow(0 0 18px rgba(var(--gold-rgb),0.7));
         }
-        /* Hire Me at rest: a solid piece of the throne's brushed gold, engraved
+        /* Hire Me and View Work at rest: a solid piece of the throne's brushed gold, engraved
            with dark lettering. Hovering fades in the same white glass. */
         .glass-pill-btn.glass-hover-white:not(:hover) {
           color: var(--ink);
@@ -477,6 +477,9 @@ export default function DesktopPortfolio() {
             0 0 18px rgba(243, 205, 117, 0.7),
             0 0 36px rgba(243, 205, 117, 0.4);
         }
+        /* View Work's arrow: engraved like the lettering, and it glides on hover. */
+        .glass-pill-btn.glass-hover-white svg { transition: translate 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        .glass-pill-btn.glass-hover-white:not(:hover) svg { filter: drop-shadow(0 1px 0 rgba(255, 240, 200, 0.55)); }
         /* Social dock only (Hire Me keeps the rules above): on hover, a
            softer gold and a much stronger white glow. */
         .glass-icon-btn.glass-hover-white::after {
@@ -858,16 +861,6 @@ export default function DesktopPortfolio() {
           <ScrollReveal
             className="md:col-span-6 relative overflow-hidden flex items-end"
           >
-            {/* Atmospheric name watermark */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center select-none pointer-events-none z-0 overflow-hidden">
-              <span className="font-display font-black leading-[0.85] tracking-[-0.04em] text-ink-soft/[0.035] text-[clamp(5rem,14vw,16rem)]">
-                PRAJIT
-              </span>
-              <span className="font-display font-black leading-[0.85] tracking-[-0.04em] text-ink-soft/[0.035] text-[clamp(5rem,14vw,16rem)]">
-                BALAJI
-              </span>
-            </div>
-
             {/* Portrait — bleeds to full height, every edge fading into the marble */}
             <div className="relative z-10 w-full h-[70vh] md:h-[100vh] group">
               <Image
@@ -952,7 +945,7 @@ export default function DesktopPortfolio() {
                 <div className="group relative block">
                   <a
                     href="#projects"
-                    className="glass-pill-btn relative z-10 flex h-[48px] px-8 items-center justify-center gap-2 rounded-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                    className="glass-pill-btn glass-hover-white relative z-10 flex h-[48px] px-8 items-center justify-center gap-2 rounded-full"
                   >
                     <span className="relative z-10 font-researcher text-[11px] font-black uppercase tracking-[0.25em] whitespace-nowrap">VIEW WORK</span>
                     <ArrowUpRight className="relative z-10 h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
