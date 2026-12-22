@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Magnetic } from "@/components/ui/Magnetic";
 import { observeAnimationActivity } from "@/lib/animationActivity";
 
-/** The description with its key phrases set in orange, a touch heavier. */
+/** The description with its key phrases set in gold, a touch heavier. */
 function HighlightedDesc({ text, phrases }: { text: string; phrases?: string[] }) {
   if (!phrases?.length) return <>{text}</>;
   const escaped = phrases.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -14,7 +14,7 @@ function HighlightedDesc({ text, phrases }: { text: string; phrases?: string[] }
     <>
       {parts.map((part, i) =>
         phrases.includes(part) ? (
-          <span key={i} className="font-medium text-[#f26b1d]">{part}</span>
+          <span key={i} className="font-medium text-gold-ink">{part}</span>
         ) : (
           part
         )
@@ -30,7 +30,7 @@ export interface ProjectWheelItem {
   title: string;
   cat?: string;
   desc?: string;
-  /** Phrases in desc to pick out in orange. */
+  /** Phrases in desc to pick out in gold. */
   highlights?: string[];
   tags?: string[];
   github?: string;
@@ -140,7 +140,7 @@ const CurvedProjectCard = React.memo(function CurvedProjectCard({
               opacity: dimmed ? DIMMED : 1,
               transition: `transform 0.8s ${EASE}, ${fade}`,
               backfaceVisibility: "hidden",
-              background: "#1a1612",
+              background: "#14181c",
             }}
           >
             {/* This strip's slice of the screenshot */}
@@ -167,7 +167,7 @@ const CurvedProjectCard = React.memo(function CurvedProjectCard({
                   transparent 78%,
                   rgba(255,200,150,0.06) 100%)`,
                 boxShadow: `inset 0 1px 0 rgba(255,255,255,0.35),
-                  inset 0 -2px 0 rgba(200,140,80,0.28)${isFirst ? ", inset 1px 0 0 rgba(255,230,205,0.35)" : ""}${isLast ? ", inset -1px 0 0 rgba(255,230,205,0.35)" : ""}`,
+                  inset 0 -2px 0 rgba(var(--gold-lo-rgb),0.28)${isFirst ? ", inset 1px 0 0 rgba(255,230,205,0.35)" : ""}${isLast ? ", inset -1px 0 0 rgba(255,230,205,0.35)" : ""}`,
               }}
             />
           </div>
@@ -179,11 +179,11 @@ const CurvedProjectCard = React.memo(function CurvedProjectCard({
         className="pointer-events-none absolute left-0 top-full mt-6 flex w-full flex-col items-center md:mt-8"
         style={{ opacity: isFocused ? 0 : dimmed ? DIMMED : 1, transition: fade }}
       >
-        <h3 className="font-researcher text-[14px] md:text-[18px] font-black uppercase tracking-[0.25em] text-[#f2ece1] dark:text-[#f2ece1] light:text-[#1a1612] drop-shadow-[0_0_10px_rgba(255,138,61,0.3)]">
+        <h3 className="font-researcher text-[14px] md:text-[18px] font-black uppercase tracking-[0.25em] text-marble dark:text-marble light:text-ink [text-shadow:0_0_10px_rgba(var(--gold-rgb),0.3)]">
           {item.title}
         </h3>
         {item.cat && (
-          <p className="mt-1.5 font-syne text-[10px] md:text-[12px] font-bold uppercase tracking-[0.1em] text-[#ff8a3d]/80">
+          <p className="mt-1.5 font-syne text-[10px] md:text-[12px] font-bold uppercase tracking-[0.1em] text-gold-ink">
             {item.cat}
           </p>
         )}
@@ -202,17 +202,17 @@ function stop(e: React.SyntheticEvent) {
 
 const glassStyles = `
   /* Opening a project: its name, category, description and buttons each fade
-     in, rise and come into focus one after another. Closing plays it in
+     in and rise one after another. Closing plays it in
      reverse, faster. --i is each piece's place in the order (0-3).
      Keyframes, not transitions: the pieces first render already open, and a
      transition has no earlier state to start from. */
   @keyframes pw-in {
-    from { opacity: 0; transform: translate3d(0, 14px, 0); filter: blur(6px); }
-    to   { opacity: 1; transform: none; filter: blur(0); }
+    from { opacity: 0; transform: translate3d(0, 18px, 0); }
+    to   { opacity: 1; transform: none; }
   }
   @keyframes pw-out {
-    from { opacity: 1; transform: none; filter: blur(0); }
-    to   { opacity: 0; transform: translate3d(0, -8px, 0); filter: blur(4px); }
+    from { opacity: 1; transform: none; }
+    to   { opacity: 0; transform: translate3d(0, -8px, 0); }
   }
   [data-open="true"] .pw-item {
     animation: pw-in 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -229,9 +229,8 @@ const glassStyles = `
   .glass-btn-white {
     cursor: pointer;
     color: #000000;
-    background: linear-gradient(180deg, rgba(255,255,255,0.7) 0%, rgba(220,220,220,0.4) 100%);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    /* Opaque enough to read as frosted without a live backdrop blur. */
+    background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(232,231,228,0.86) 100%);
     border: 1px solid rgba(0,0,0,0.1);
     border-top: 1px solid rgba(255,255,255,0.9);
     box-shadow: 
@@ -624,16 +623,16 @@ export function ProjectWheel3D({
         >
           {panel && (
             <>
-              <h3 style={{ "--i": 0 } as React.CSSProperties} className="pw-item font-researcher text-[18px] md:text-[26px] font-black uppercase tracking-[0.25em] text-[#f2ece1] dark:text-[#f2ece1] light:text-[#1a1612] drop-shadow-[0_0_15px_rgba(255,138,61,0.35)] leading-tight">
+              <h3 style={{ "--i": 0 } as React.CSSProperties} className="pw-item font-researcher text-[18px] md:text-[26px] font-black uppercase tracking-[0.25em] text-marble dark:text-marble light:text-ink [text-shadow:0_0_15px_rgba(var(--gold-rgb),0.35)] leading-tight">
                 {panel.title}
               </h3>
               {panel.cat && (
-                <p style={{ "--i": 1 } as React.CSSProperties} className="pw-item mt-2 font-syne text-[12px] md:mt-3 md:text-[18px] font-bold uppercase tracking-[0.15em] text-[#ff8a3d]">
+                <p style={{ "--i": 1 } as React.CSSProperties} className="pw-item mt-2 font-syne text-[12px] md:mt-3 md:text-[18px] font-bold uppercase tracking-[0.15em] text-gold-ink">
                   {panel.cat}
                 </p>
               )}
               {panel.desc && !descBeside && (
-                <p style={{ "--i": 2 } as React.CSSProperties} className="pw-item mt-3 line-clamp-3 font-syne text-[13px] md:text-[15px] leading-relaxed text-[#3a322b]">
+                <p style={{ "--i": 2 } as React.CSSProperties} className="pw-item mt-3 line-clamp-3 font-syne text-[13px] md:text-[15px] leading-relaxed text-ink-soft">
                   <HighlightedDesc text={panel.desc} phrases={panel.highlights} />
                 </p>
               )}
@@ -689,7 +688,7 @@ export function ProjectWheel3D({
             data-open={open}
           >
             {panel?.desc && (
-              <p style={{ "--i": 2 } as React.CSSProperties} className="pw-item font-syne text-[17px] leading-[1.65] text-[#3a322b]">
+              <p style={{ "--i": 2 } as React.CSSProperties} className="pw-item font-syne text-[17px] leading-[1.65] text-ink-soft">
                 <HighlightedDesc text={panel.desc} phrases={panel.highlights} />
               </p>
             )}

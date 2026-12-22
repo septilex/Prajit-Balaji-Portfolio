@@ -55,7 +55,7 @@ const HANDOVER = 8;
 export const MAX_HEARTS = 3;
 const LIGHT: EnemyKind[] = ["raptor", "runner", "spiked", "ice", "shell"];
 const PLASMA = ["#ffffff", "#8fe3ff", "#2fa8ff"];
-const EMBER = ["#ffd84a", "#ff8a3d", "#e2481c"];
+const EMBER = ["#fbe093", "#d09d4b", "#a87530"];
 const DUST = "#918778";
 const DUSTS = ["#8c7a62", "#a8916f", "#c0a988"];
 /** Strides a second at normal pace. */

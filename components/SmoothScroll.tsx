@@ -1,57 +1,60 @@
 "use client";
 
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import Lenis from "lenis";
+import "lenis/dist/lenis.css";
+import { isHireMeOpen } from "@/lib/hireMe";
 
-export function SmoothScroll({ children }: { children: React.ReactNode }) {
+const SCROLL_KEYS = new Set([" ", "PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown"]);
+
+/**
+ * Eased mouse-wheel scrolling and gliding anchor links for the desktop page.
+ * Its frame loop runs only while the page is moving; at rest it costs nothing.
+ * Touch, keyboard and scrollbar scrolling stay native, and visitors who prefer
+ * reduced motion get plain scrolling.
+ */
+export function SmoothScroll() {
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
     const lenis = new Lenis({
-      lerp: 0.12,
-      wheelMultiplier: 1.0,
-      orientation: "vertical",
-      gestureOrientation: "vertical",
-      smoothWheel: true,
-      touchMultiplier: 1.0,
+      lerp: 0.11,
+      anchors: { duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 4) },
+      // The open Hire Me panel holds the page still and scrolls by itself.
+      virtualScroll: () => !isHireMeOpen(),
+      // A text box with more text than fits keeps the wheel.
+      prevent: (node) => node instanceof HTMLTextAreaElement && node.scrollHeight > node.clientHeight,
     });
 
-    let rafId: number;
-    function raf(time: number) {
+    let raf = 0;
+    const loop = (time: number) => {
       lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-
-    rafId = requestAnimationFrame(raf);
-
-    // Sync clicking navigation anchors to scroll smoothly with Lenis
-    const handleAnchorClick = (e: MouseEvent) => {
-      const target = e.currentTarget as HTMLAnchorElement;
-      const href = target.getAttribute("href");
-      if (href && href.startsWith("#")) {
-        e.preventDefault();
-        if (href === "#hero") {
-          lenis.scrollTo(0);
-        } else {
-          const element = document.querySelector(href);
-          if (element) {
-            lenis.scrollTo(element as HTMLElement, { offset: 0, duration: 1.2 });
-          }
-        }
+      if (lenis.isScrolling) {
+        raf = requestAnimationFrame(loop);
+      } else {
+        raf = 0;
+        lenis.time = 0; // or the next start would count the pause as elapsed time
       }
     };
+    const wake = () => { if (!raf) raf = requestAnimationFrame(loop); };
+    lenis.on("virtual-scroll", wake);
+    window.addEventListener("click", wake); // anchor links
 
-    const anchors = document.querySelectorAll('a[href^="#"]');
-    anchors.forEach((anchor) => {
-      anchor.addEventListener("click", handleAnchorClick as EventListener);
-    });
+    // The keyboard and the scrollbar take over at once from a glide in progress.
+    const yieldGlide = () => { if (raf) lenis.scrollTo(window.scrollY, { immediate: true, force: true }); };
+    const onKey = (e: KeyboardEvent) => { if (SCROLL_KEYS.has(e.key)) yieldGlide(); };
+    const onPointer = (e: PointerEvent) => { if (e.clientX >= document.documentElement.clientWidth) yieldGlide(); };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onPointer);
 
     return () => {
-      cancelAnimationFrame(rafId);
-      anchors.forEach((anchor) => {
-        anchor.removeEventListener("click", handleAnchorClick as EventListener);
-      });
+      cancelAnimationFrame(raf);
+      window.removeEventListener("click", wake);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPointer);
       lenis.destroy();
     };
   }, []);
 
-  return <>{children}</>;
+  return null;
 }

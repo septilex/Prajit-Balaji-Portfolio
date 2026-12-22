@@ -209,7 +209,7 @@ export const CREDENTIALS: Credential[] = [
     date: "May 29, 2026",
     description: "Completed practical tasks in a simulated corporate environment, gaining hands-on experience in project setup, systems integration, and backend API development.",
     skills: ["Project Setup", "Kafka Integration", "H2 Integration", "REST API", "Java Backend"],
-    imageSrc: "/certifications/JP Morgan Job Simulation Kafka & Java.jpg",
+    imageSrc: "/certifications/JP Morgan Job Simulation Kafka and Java.jpg",
     verifyUrl: "https://www.linkedin.com/in/prajit-balaji-kalidindi-2b706a36a/overlay/Certifications/1935994035/treasury/?profileId=ACoAAFt9SysBUj6heYrOZ1_DwJZQvMEbJs3izAg"
   }
 ];

@@ -6,6 +6,8 @@
 @import "shadcn/tailwind.css";
 
 html { scroll-behavior: smooth; }
+/* Lenis (components/SmoothScroll.tsx) does the easing itself; both at once fight. */
+html.lenis { scroll-behavior: auto; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
 }
@@ -25,14 +27,14 @@ html { scroll-behavior: smooth; }
   --font-anton: 'Anton', sans-serif;
   --font-syne: var(--next-font-syne), system-ui, sans-serif;
 
-  --color-bg-base: #f2ece1;
-  --color-bg-elev: #e8e1d4;
-  --color-fg-off: #3a322b;
-  --color-fg-mute: #7a6f62;
-  --color-amber-theme: #ff8a3d;
-  --color-amber-deep: #c2410c;
-  --color-copper: #b87333;
-  --color-ember: #e8742c;
+  --color-bg-base: #f4f1ea;
+  --color-bg-elev: #e3e1dc;
+  --color-fg-off: #2b3036;
+  --color-fg-mute: #5f6266;
+  --color-amber-theme: #d09d4b;
+  --color-amber-deep: #805823;
+  --color-copper: #a87530;
+  --color-ember: #a87530;
 
   --animate-marquee: marquee 40s linear infinite;
   --animate-marquee-slow: marquee 80s linear infinite;
@@ -49,6 +51,84 @@ html { scroll-behavior: smooth; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   GOD EMPEROR DOOM PALETTE
+   The one place the site's gold, marble and ink are defined; lib/theme.ts
+   mirrors them for code that can't read CSS variables.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --gold: #d09d4b;        /* fills, glows, anything on a dark surface */
+  --gold-hi: #f3cd75;     /* highlights */
+  --gold-lo: #a87530;     /* thin lines and borders on marble */
+  --gold-ink: #805823;    /* gold as text on marble (5.6:1) */
+  --marble: #f4f1ea;
+  --marble-shade: #e3e1dc;
+  --ink: #14181c;
+  --ink-soft: #2b3036;
+  --ink-line: #3d444b;
+  --steel: #6c7075;       /* mask silver, dark enough for small text on marble */
+  --steel-ink: #5f6266;
+  --gold-rgb: 208, 157, 75;
+  --gold-lo-rgb: 168, 117, 48;
+  --ink-rgb: 43, 48, 54;
+  --marble-rgb: 244, 241, 234;
+}
+@theme inline {
+  --color-gold: var(--gold);
+  --color-gold-hi: var(--gold-hi);
+  --color-gold-lo: var(--gold-lo);
+  --color-gold-ink: var(--gold-ink);
+  --color-marble: var(--marble);
+  --color-marble-shade: var(--marble-shade);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-line: var(--ink-line);
+  --color-steel: var(--steel);
+  --color-steel-ink: var(--steel-ink);
+}
+
+/* Marble slab: a still, repeating tile that scrolls with the page. The pale wash
+   that keeps the veins quiet behind text, and the film grain, are baked into the
+   tile. Grain, grid and vignette used to be three fixed full-screen layers, and
+   blending those over the page on every frame halved the scrolling frame rate. */
+.marble-page {
+  background-image:
+    linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px),
+    url("/textures/marble-page.webp");
+  background-size: 36px 36px, 36px 36px, 1400px 1400px;
+}
+
+/* Diagonal window light on the hero wall: warm where the sun lands, cool grey
+   between. Plain gradients that fade out before the next section. */
+.hero-sunlight {
+  background:
+    linear-gradient(118deg, transparent 7%, rgba(255, 246, 222, 0.5) 9.5%, rgba(255, 246, 222, 0.46) 21%, transparent 24%,
+      transparent 31%, rgba(255, 246, 222, 0.5) 33.5%, rgba(255, 246, 222, 0.46) 47%, transparent 50.5%,
+      transparent 60%, rgba(255, 246, 222, 0.46) 63%, rgba(255, 246, 222, 0.4) 78%, transparent 82%),
+    linear-gradient(118deg, rgba(150, 146, 138, 0.2), rgba(150, 146, 138, 0.12));
+  mask-image: linear-gradient(to bottom, #000 45%, transparent 96%);
+}
+
+/* Brushed throne gold for solid pieces: buttons and active pills. */
+.gold-metal {
+  color: var(--ink);
+  background:
+    linear-gradient(180deg, rgba(255, 246, 214, 0.55) 0%, rgba(255, 246, 214, 0) 45%, rgba(109, 69, 19, 0.28) 100%),
+    url("/textures/gold.webp") center / 320px 320px;
+}
+
+/* The same metal as lettering, for headings only. Darker than the surface so
+   large type stays readable on marble. */
+.gold-text {
+  color: transparent;
+  background:
+    linear-gradient(176deg, rgba(132, 85, 27, 0.55) 15%, rgba(109, 69, 19, 0.68) 48%, rgba(132, 85, 27, 0.55) 64%, rgba(109, 69, 19, 0.7) 90%),
+    url("/textures/gold.webp") center / 420px 420px;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
    THEME SYSTEM — CSS custom properties
    Dark palette is default (:root), light override via .light class.
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -56,26 +136,26 @@ html { scroll-behavior: smooth; }
 :root {
   /* ── Core surfaces ── */
   --bg-base: #0f0d0b;
-  --bg-elev: #1a1612;
+  --bg-elev: #14181c;
   --bg-card: #1e1a16;
   --bg-card-gradient-from: #1e1a16;
   --bg-card-gradient-via: #181410;
   --bg-card-gradient-to: #141210;
 
   /* ── Foreground / text ── */
-  --fg-primary: #f2ece1;
+  --fg-primary: #f4f1ea;
   --fg-body: #d4cdc4;
   --fg-mute: #8c8278;
-  --fg-faint: rgba(242, 236, 225, 0.25);
+  --fg-faint: rgba(var(--marble-rgb), 0.25);
 
   /* ── Accent (brand amber — identical both themes) ── */
-  --amber: #ff8a3d;
-  --amber-deep: #c2410c;
-  --copper: #b87333;
-  --ember: #e8742c;
+  --amber: #d09d4b;
+  --amber-deep: #805823;
+  --copper: #a87530;
+  --ember: #a87530;
 
   /* ── Grid overlay ── */
-  --grid-color: rgba(242, 236, 225, 0.035);
+  --grid-color: rgba(var(--marble-rgb), 0.035);
 
   /* ── Glass / blur surfaces ── */
   --glass-bg: rgba(30, 26, 22, 0.55);
@@ -96,45 +176,45 @@ html { scroll-behavior: smooth; }
 
   /* ── Mobile dropdown ── */
   --dropdown-bg: rgba(15, 13, 11, 0.92);
-  --dropdown-active-bg: rgba(255, 138, 61, 0.12);
+  --dropdown-active-bg: rgba(var(--gold-rgb), 0.12);
 
   /* ── Project card ── */
   --card-border: rgba(255, 255, 255, 0.08);
   --card-shadow: 0 30px 80px -30px rgba(0,0,0,0.55);
-  --card-hover-shadow: 0 45px 100px -30px rgba(255,138,61,0.25);
+  --card-hover-shadow: 0 45px 100px -30px rgba(var(--gold-rgb),0.25);
 
   /* ── Form inputs ── */
   --input-border: rgba(255, 255, 255, 0.12);
-  --input-text: #f2ece1;
+  --input-text: #f4f1ea;
   --input-placeholder: rgba(168, 156, 141, 0.55);
 
   /* ── Social dock ── */
   --dock-glass-bg: rgba(30, 26, 22, 0.65);
   --dock-glass-border: rgba(255, 255, 255, 0.1);
   --dock-glass-shadow: 0 10px 30px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -2px 6px rgba(0,0,0,0.3);
-  --dock-glass-hover-shadow: 0 14px 40px rgba(255,138,61,0.28), inset 0 1px 0 rgba(255,255,255,0.12), inset 0 -2px 6px rgba(255,138,61,0.1);
+  --dock-glass-hover-shadow: 0 14px 40px rgba(var(--gold-rgb),0.28), inset 0 1px 0 rgba(255,255,255,0.12), inset 0 -2px 6px rgba(var(--gold-rgb),0.1);
   --dock-label-bg: rgba(15, 13, 11, 0.92);
 
   /* ── Vignette ── */
   --vignette-color: rgba(0, 0, 0, 0.25);
 
   /* ── Scrollbar ── */
-  --scrollbar-thumb: rgba(255, 138, 61, 0.25);
-  --scrollbar-thumb-hover: rgba(255, 138, 61, 0.45);
+  --scrollbar-thumb: rgba(var(--gold-rgb), 0.25);
+  --scrollbar-thumb-hover: rgba(var(--gold-rgb), 0.45);
 
   /* ── Credentials section ── */
-  --cred-heading: #f2ece1;
-  --cred-body: #a89c8d;
-  --cred-mute: #8c7d6e;
+  --cred-heading: #f4f1ea;
+  --cred-body: #8d9093;
+  --cred-mute: #74787d;
   --cred-tag-bg: #1e1a16;
-  --cred-tag-border: #3a322b;
+  --cred-tag-border: #2b3036;
   --cred-ticker-bg: rgba(15, 13, 11, 0.55);
   --cred-ticker-border: rgba(255, 255, 255, 0.06);
   --cred-fade-from: #0f0d0b;
   --cred-fade-via: rgba(15, 13, 11, 0.5);
-  --cred-cert-bg: #1a1612;
+  --cred-cert-bg: #14181c;
   --cred-cert-shadow: 0 15px 40px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.06);
-  --cred-cert-hover-shadow: 0 20px 50px rgba(255,138,61,0.12), 0 0 0 1px rgba(255,255,255,0.06);
+  --cred-cert-hover-shadow: 0 20px 50px rgba(var(--gold-rgb),0.12), 0 0 0 1px rgba(255,255,255,0.06);
 
   /* ── Expertise section ── */
   --expertise-row-border: rgba(255, 255, 255, 0.08);
@@ -143,25 +223,25 @@ html { scroll-behavior: smooth; }
   --expertise-row-index: rgba(212, 205, 196, 0.25);
   --expertise-row-hover-bg: rgba(255, 255, 255, 0.02);
   --expertise-cat-title: #d4cdc4;
-  --expertise-cat-desc: #a89c8d;
-  --expertise-digit: rgba(242, 236, 225, 0.1);
+  --expertise-cat-desc: #8d9093;
+  --expertise-digit: rgba(var(--marble-rgb), 0.1);
 
   /* ── Preloader ── */
   --preloader-bg: #0f0d0b;
-  --preloader-grid: rgba(242, 236, 225, 0.04);
-  --preloader-text: #f2ece1;
-  --preloader-label: rgba(242, 236, 225, 0.4);
-  --preloader-track-border: rgba(242, 236, 225, 0.12);
-  --preloader-track-bg: rgba(242, 236, 225, 0.03);
+  --preloader-grid: rgba(var(--marble-rgb), 0.04);
+  --preloader-text: #f4f1ea;
+  --preloader-label: rgba(var(--marble-rgb), 0.4);
+  --preloader-track-border: rgba(var(--marble-rgb), 0.12);
+  --preloader-track-bg: rgba(var(--marble-rgb), 0.03);
 
   /* ── Education watermark ── */
-  --edu-watermark: rgba(242, 236, 225, 0.06);
+  --edu-watermark: rgba(var(--marble-rgb), 0.06);
 
   /* ── Hero section ── */
   --hero-radial: rgba(40, 18, 8, 0.9);
-  --hero-orb1: rgba(194, 65, 12, 0.2);
-  --hero-orb2: rgba(255, 138, 61, 0.15);
-  --hero-orb3: rgba(184, 115, 51, 0.18);
+  --hero-orb1: rgba(var(--gold-lo-rgb), 0.2);
+  --hero-orb2: rgba(var(--gold-rgb), 0.15);
+  --hero-orb3: rgba(var(--gold-lo-rgb), 0.18);
   --hero-bottom-from: rgba(26, 13, 5, 0.8);
   --hero-bottom-via: rgba(13, 8, 7, 0.4);
 
@@ -169,7 +249,7 @@ html { scroll-behavior: smooth; }
   --portrait-fade: #0f0d0b;
 
   /* ── About watermark ── */
-  --about-watermark: rgba(242, 236, 225, 0.035);
+  --about-watermark: rgba(var(--marble-rgb), 0.035);
 
   /* ── shadcn/ui compat ── */
   --card: oklch(1 0 0);
@@ -226,101 +306,101 @@ html { scroll-behavior: smooth; }
 
 /* ── Light theme overrides ── */
 .light {
-  --bg-base: #f2ece1;
-  --bg-elev: #e8e1d4;
+  --bg-base: #f4f1ea;
+  --bg-elev: #e3e1dc;
   --bg-card: #ffffff;
   --bg-card-gradient-from: #ffffff;
-  --bg-card-gradient-via: #faf5ec;
-  --bg-card-gradient-to: #f3ecdf;
+  --bg-card-gradient-via: #faf9f6;
+  --bg-card-gradient-to: #eceae5;
 
-  --fg-primary: #1a1612;
-  --fg-body: #3a322b;
-  --fg-mute: #7a6f62;
-  --fg-faint: rgba(58, 50, 43, 0.25);
+  --fg-primary: #14181c;
+  --amber: var(--gold-ink);
+  --fg-body: #2b3036;
+  --fg-mute: #5f6266;
+  --fg-faint: rgba(var(--ink-rgb), 0.25);
 
-  --grid-color: rgba(58, 50, 43, 0.07);
+  --grid-color: rgba(var(--ink-rgb), 0.035);
 
-  --glass-bg: rgba(246, 242, 236, 0.42);
+  --glass-bg: rgba(var(--marble-rgb), 0.42);
   --glass-border: rgba(255, 255, 255, 0.55);
-  --glass-shadow: 0 22px 60px rgba(58,50,43,0.16), 0 4px 20px rgba(58,50,43,0.07), inset 0 1px 0 rgba(255,255,255,0.85), inset 0 -2px 8px rgba(58,50,43,0.05);
-  --glass-shadow-hover: 0 30px 84px rgba(58,50,43,0.22), 0 4px 24px rgba(58,50,43,0.09), inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -2px 8px rgba(58,50,43,0.06);
+  --glass-shadow: 0 22px 60px rgba(var(--ink-rgb),0.16), 0 4px 20px rgba(var(--ink-rgb),0.07), inset 0 1px 0 rgba(255,255,255,0.85), inset 0 -2px 8px rgba(var(--ink-rgb),0.05);
+  --glass-shadow-hover: 0 30px 84px rgba(var(--ink-rgb),0.22), 0 4px 24px rgba(var(--ink-rgb),0.09), inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -2px 8px rgba(var(--ink-rgb),0.06);
   --glass-specular: linear-gradient(155deg, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0.18) 26%, rgba(255,255,255,0) 48%);
   --glass-divider: rgba(255, 255, 255, 0.4);
 
-  --border-subtle: rgba(58, 42, 28, 0.10);
-  --border-medium: rgba(58, 42, 28, 0.15);
+  --border-subtle: rgba(var(--ink-rgb), 0.10);
+  --border-medium: rgba(var(--ink-rgb), 0.15);
 
-  --nav-bg: rgba(242, 236, 225, 0.45);
-  --nav-border: rgba(58, 42, 28, 0.10);
-  --nav-shadow: 0 12px 40px rgba(58,50,43,0.1), 0 2px 8px rgba(58,50,43,0.05), inset 0 1px 0 rgba(255,255,255,0.5);
+  --nav-bg: rgba(var(--marble-rgb), 0.45);
+  --nav-border: rgba(var(--ink-rgb), 0.10);
+  --nav-shadow: 0 12px 40px rgba(var(--ink-rgb),0.1), 0 2px 8px rgba(var(--ink-rgb),0.05), inset 0 1px 0 rgba(255,255,255,0.5);
 
-  --dropdown-bg: rgba(242, 236, 225, 0.92);
-  --dropdown-active-bg: rgba(255, 138, 61, 0.10);
+  --dropdown-bg: rgba(var(--marble-rgb), 0.92);
+  --dropdown-active-bg: rgba(var(--gold-rgb), 0.10);
 
-  --card-border: rgba(58, 50, 43, 0.10);
-  --card-shadow: 0 30px 80px -30px rgba(58,50,43,0.28);
-  --card-hover-shadow: 0 45px 100px -30px rgba(255,138,61,0.35);
+  --card-border: rgba(var(--ink-rgb), 0.10);
+  --card-shadow: 0 30px 80px -30px rgba(var(--ink-rgb),0.28);
+  --card-hover-shadow: 0 45px 100px -30px rgba(var(--gold-rgb),0.35);
 
-  --input-border: rgba(58, 42, 28, 0.15);
-  --input-text: #1a1612;
+  --input-border: rgba(var(--ink-rgb), 0.15);
+  --input-text: #14181c;
   --input-placeholder: rgba(168, 156, 141, 0.55);
 
   --dock-glass-bg: rgba(255, 255, 255, 0.4);
   --dock-glass-border: rgba(255, 255, 255, 0.6);
-  --dock-glass-shadow: 0 10px 30px rgba(58,50,43,0.14), inset 0 1px 0 rgba(255,255,255,0.75), inset 0 -2px 6px rgba(58,50,43,0.08);
-  --dock-glass-hover-shadow: 0 14px 40px rgba(255,138,61,0.28), inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -2px 6px rgba(255,138,61,0.1);
-  --dock-label-bg: rgba(242, 236, 225, 0.92);
+  --dock-glass-shadow: 0 10px 30px rgba(var(--ink-rgb),0.14), inset 0 1px 0 rgba(255,255,255,0.75), inset 0 -2px 6px rgba(var(--ink-rgb),0.08);
+  --dock-glass-hover-shadow: 0 14px 40px rgba(var(--gold-rgb),0.28), inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -2px 6px rgba(var(--gold-rgb),0.1);
+  --dock-label-bg: rgba(var(--marble-rgb), 0.92);
 
-  --vignette-color: rgba(26, 22, 18, 0.15);
+  --vignette-color: rgba(var(--ink-rgb), 0.15);
 
-  --scrollbar-thumb: rgba(120, 60, 20, 0.25);
-  --scrollbar-thumb-hover: rgba(120, 60, 20, 0.45);
+  --scrollbar-thumb: rgba(var(--gold-lo-rgb), 0.25);
+  --scrollbar-thumb-hover: rgba(var(--gold-lo-rgb), 0.45);
 
-  --cred-heading: #110e0c;
-  --cred-body: #6b6054;
-  --cred-mute: #8c7d6e;
+  --cred-heading: #101418;
+  --cred-body: #565a5f;
+  --cred-mute: #74787d;
   --cred-tag-bg: #ffffff;
-  --cred-tag-border: #e6e0d8;
-  --cred-ticker-bg: rgba(242, 236, 225, 0.45);
+  --cred-tag-border: #dcdad5;
+  --cred-ticker-bg: rgba(var(--marble-rgb), 0.45);
   --cred-ticker-border: rgba(17, 14, 12, 0.05);
-  --cred-fade-from: #f2ece1;
-  --cred-fade-via: rgba(242, 236, 225, 0.5);
+  --cred-fade-from: #f4f1ea;
+  --cred-fade-via: rgba(var(--marble-rgb), 0.5);
   --cred-cert-bg: #ffffff;
   --cred-cert-shadow: 0 15px 40px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04);
-  --cred-cert-hover-shadow: 0 20px 50px rgba(255,138,61,0.08), 0 0 0 1px rgba(0,0,0,0.04);
+  --cred-cert-hover-shadow: 0 20px 50px rgba(var(--gold-rgb),0.08), 0 0 0 1px rgba(0,0,0,0.04);
 
-  --expertise-row-border: rgba(58, 42, 28, 0.12);
-  --expertise-row-text: rgba(58, 50, 43, 0.65);
-  --expertise-row-text-hover: #3a322b;
-  --expertise-row-index: rgba(58, 50, 43, 0.25);
-  --expertise-row-hover-bg: rgba(58, 50, 43, 0.02);
-  --expertise-cat-title: #3a322b;
-  --expertise-cat-desc: rgba(58, 42, 28, 0.70);
-  --expertise-digit: rgba(58, 50, 43, 0.08);
+  --expertise-row-border: rgba(var(--ink-rgb), 0.12);
+  --expertise-row-text: rgba(var(--ink-rgb), 0.65);
+  --expertise-row-text-hover: #2b3036;
+  --expertise-row-index: rgba(var(--ink-rgb), 0.25);
+  --expertise-row-hover-bg: rgba(var(--ink-rgb), 0.02);
+  --expertise-cat-title: #2b3036;
+  --expertise-cat-desc: rgba(var(--ink-rgb), 0.70);
+  --expertise-digit: rgba(var(--ink-rgb), 0.08);
 
-  --preloader-bg: #f2ece1;
-  --preloader-grid: rgba(58, 50, 43, 0.06);
-  --preloader-text: #1a1612;
-  --preloader-label: rgba(58, 50, 43, 0.4);
-  --preloader-track-border: rgba(58, 50, 43, 0.18);
-  --preloader-track-bg: rgba(58, 50, 43, 0.03);
+  --preloader-bg: #f4f1ea;
+  --preloader-grid: rgba(var(--ink-rgb), 0.06);
+  --preloader-text: #14181c;
+  --preloader-label: rgba(var(--ink-rgb), 0.4);
+  --preloader-track-border: rgba(var(--ink-rgb), 0.18);
+  --preloader-track-bg: rgba(var(--ink-rgb), 0.03);
 
-  --edu-watermark: rgba(58, 50, 43, 0.10);
+  --edu-watermark: rgba(var(--ink-rgb), 0.10);
 
-  --hero-radial: rgba(255, 240, 225, 0.4);
-  --hero-orb1: rgba(194, 65, 12, 0.08);
-  --hero-orb2: rgba(255, 138, 61, 0.06);
-  --hero-orb3: rgba(184, 115, 51, 0.08);
-  --hero-bottom-from: rgba(242, 236, 225, 1);
-  --hero-bottom-via: rgba(242, 236, 225, 0.4);
+  --hero-radial: rgba(var(--marble-rgb), 0.4);
+  --hero-orb1: rgba(var(--gold-lo-rgb), 0.08);
+  --hero-orb2: rgba(var(--gold-rgb), 0.06);
+  --hero-orb3: rgba(var(--gold-lo-rgb), 0.08);
+  --hero-bottom-from: rgba(var(--marble-rgb), 1);
+  --hero-bottom-via: rgba(var(--marble-rgb), 0.4);
 
-  --portrait-fade: #f2ece1;
+  --portrait-fade: #f4f1ea;
 
-  --about-watermark: rgba(58, 50, 43, 0.035);
+  --about-watermark: rgba(var(--ink-rgb), 0.035);
 }
 
 html {
-  scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -337,19 +417,7 @@ body {
   transition: background-color 0.8s cubic-bezier(0.16, 1, 0.3, 1), color 0.8s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.8s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Global grid background */
-.grid-overlay {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-  background-image:
-    linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
-  background-size: 36px 36px;
-}
-
-/* ─── Custom cursor: orange dot + trailing ring ─────────────────────────── */
+/* ─── Custom cursor: gold dot + trailing ring ─────────────────────────── */
 @media (pointer: fine) {
   .has-custom-cursor body,
   .has-custom-cursor a,
@@ -360,63 +428,57 @@ body {
   .has-custom-cursor label {
     cursor: none !important;
   }
+  /* Panels that use the system cursor. Fixed rules, so opening one never has to
+     switch the class above, which would restyle every element on the page. */
+  .has-custom-cursor .native-cursor { cursor: auto !important; }
+  .has-custom-cursor .native-cursor :is(a, button, label) { cursor: pointer !important; }
+  .has-custom-cursor .native-cursor :is(input, textarea) { cursor: text !important; }
 }
+.cursor-away { visibility: hidden; }
 
-.cursor-dot {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 99999;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: #ff8a3d;
-  pointer-events: none;
-  opacity: 0;
-  will-change: transform;
-  transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    height 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.3s ease;
-}
-
-.cursor-dot--active {
-  width: 4px;
-  height: 4px;
-}
-
+.cursor-dot,
 .cursor-ring {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 99998;
-  width: 34px;
-  height: 34px;
   border-radius: 999px;
-  border: 1.5px solid rgba(255, 138, 61, 0.5);
-  background: rgba(255, 138, 61, 0);
   pointer-events: none;
   opacity: 0;
-  will-change: transform;
-  transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    height 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.35s ease,
-    background-color 0.35s ease,
-    opacity 0.3s ease;
+  will-change: translate, scale;
+}
+
+/* CustomCursor.tsx positions both with `translate`; the size changes use `scale`,
+   which the GPU does without laying the page out again. */
+.cursor-dot {
+  z-index: 99999;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  background: #d09d4b;
+  transition: scale 0.25s var(--ease-lux), opacity 0.3s ease;
+}
+.cursor-dot--active { scale: 0.6; }
+
+.cursor-ring {
+  z-index: 99998;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border: 2px solid rgba(var(--gold-rgb), 0.5);
+  scale: 0.65;
+  transition: scale 0.4s var(--ease-lux), border-color 0.3s ease,
+    background-color 0.3s ease, opacity 0.3s ease;
 }
 
 /* Hovering anything clickable: ring blooms, tint fades in */
 .cursor-ring--active {
-  width: 52px;
-  height: 52px;
-  border-color: rgba(255, 138, 61, 0.85);
-  background: rgba(255, 138, 61, 0.07);
+  scale: 1;
+  border-color: rgba(var(--gold-rgb), 0.85);
+  background: rgba(var(--gold-rgb), 0.07);
 }
 
 /* Mouse down: tactile contraction */
-.cursor-ring--down {
-  width: 24px;
-  height: 24px;
-}
+.cursor-ring--down { scale: 0.46; }
 
 /* GitHub Graph Green Cursor */
 .cursor-dot--green {
@@ -439,36 +501,13 @@ html:not(.has-custom-cursor) .cursor-ring {
   opacity: 0 !important;
 }
 
-/* Cinematic warm grain — desktop only: full-screen mix-blend overlays are
-   expensive on mobile GPUs and grain is barely visible at phone size */
-@media (max-width: 767px) {
-  .grain {
-    display: none;
-  }
-}
-
-.grain {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 100;
-  /* Plain low-opacity compositing — a fixed mix-blend-mode layer forces the
-     GPU to re-blend the entire viewport against scrolling content every
-     frame; simple src-over compositing of a cached texture is near-free. */
-  opacity: 0.055;
-  will-change: transform; /* keep the noise as one cached texture */
-  /* A baked 200px noise tile: the live SVG turbulence filter was costly to rasterise. */
-  background: url("/grain.webp") 0 0 / 200px 200px;
-}
-
-/* Atmospheric vignette */
+/* Edge shading on the hero wall. It is part of the hero, not a fixed layer. */
 .vignette {
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 99;
   background: radial-gradient(ellipse at center, transparent 50%, var(--vignette-color) 100%);
-  transition: background 0.5s ease;
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
 }
 
 /* Custom scrollbar */
@@ -498,22 +537,79 @@ html:not(.has-custom-cursor) .cursor-ring {
 /* Warm ember orb */
 .glow-orb {
   background: radial-gradient(circle at center,
-    rgba(220, 100, 30, 0.15) 0%,
-    rgba(180, 80, 20, 0.08) 35%,
+    rgba(var(--gold-rgb), 0.15) 0%,
+    rgba(var(--gold-rgb), 0.08) 35%,
     transparent 70%);
   filter: blur(40px);
 }
 
-/* Utilities for section reveals */
-.reveal-init {
-  opacity: 0;
-  transform: translateY(40px);
-  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-}
+/* ═══════════════════════════════════════════════════════════════════════════
+   MOTION
+   One easing and one set of reveals for the whole site. Only opacity, transform
+   and clipping move, so the browser runs them off the main thread.
+   lib/useReveal.ts adds data-in when an element scrolls into view.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root { --ease-lux: cubic-bezier(0.16, 1, 0.3, 1); }
 
-.reveal-active {
-  opacity: 1;
-  transform: translateY(0);
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, var(--reveal-y, 36px), 0);
+  transition:
+    opacity var(--reveal-time, 0.9s) var(--ease-lux) var(--reveal-delay, 0s),
+    transform var(--reveal-time, 0.9s) var(--ease-lux) var(--reveal-delay, 0s);
+}
+.reveal[data-in] { opacity: 1; transform: none; }
+
+/* The phone page marks its own content with data-reveal (useAutoReveal). */
+[data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition: opacity 0.8s var(--ease-lux), transform 0.8s var(--ease-lux);
+}
+[data-reveal][data-in] { opacity: 1; transform: none; }
+
+/* The children arrive one after another instead of as a block. */
+.reveal-group > * {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition:
+    opacity 0.9s var(--ease-lux) calc(var(--n, 0) * 80ms),
+    transform 0.9s var(--ease-lux) calc(var(--n, 0) * 80ms);
+}
+.reveal-group > :nth-child(2) { --n: 1; }
+.reveal-group > :nth-child(3) { --n: 2; }
+.reveal-group > :nth-child(4) { --n: 3; }
+.reveal-group > :nth-child(5) { --n: 4; }
+.reveal-group > :nth-child(6) { --n: 5; }
+.reveal-group > :nth-child(n + 7) { --n: 6; }
+[data-in] > .reveal-group > *, .reveal-group[data-in] > * { opacity: 1; transform: none; }
+
+/* A line of lettering that rises out from behind its own baseline. */
+.line-rise { transform: translate3d(0, 112%, 0); transition: transform 1s var(--ease-lux) calc(var(--i, 0) * 110ms); }
+[data-in] .line-rise { transform: none; }
+
+/* Scroll-linked motion, driven by the browser's own scroll clock so it can never
+   lag a frame behind the page. */
+.scroll-progress { transform: scaleX(0); transform-origin: left; }
+.journey-line { transform: scaleY(0); transform-origin: top; }
+@supports (animation-timeline: scroll()) {
+  .scroll-progress { animation: grow-x linear both; animation-timeline: scroll(root); }
+  .hero-exit { animation: hero-exit linear both; animation-timeline: scroll(root); animation-range: 0px 700px; }
+}
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes hero-exit { to { opacity: 0.15; transform: translate3d(0, 60px, 0) scale(0.9); } }
+@keyframes caret { 50% { opacity: 0; } }
+
+/* Endless loops rest while their section is off screen (lib/useSectionActivity.ts). */
+[data-offscreen] :is(.animate-ping, .animate-pulse, .animate-bounce, .animate-spin, .animate-marquee, .animate-caret, .glow-spin, .loop) {
+  animation-play-state: paused !important;
+}
+.animate-caret { animation: caret 0.9s steps(1) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal-group > *, .line-rise, [data-reveal] { opacity: 1; transform: none; transition: none; }
+  .hero-exit { animation: none; }
 }
 
 /* Animated RGB rainbow border — loops around project cards on hover.
@@ -622,7 +718,7 @@ html:not(.has-custom-cursor) .cursor-ring {
 
 .glass-button-wrap:hover .glass-button {
   background: var(--dock-glass-bg);
-  border-color: rgba(255, 138, 61, 0.3);
+  border-color: rgba(var(--gold-rgb), 0.3);
   box-shadow: var(--dock-glass-hover-shadow);
 }
 
@@ -630,7 +726,7 @@ html:not(.has-custom-cursor) .cursor-ring {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(circle at center, rgba(255, 138, 61, 0.12) 0%, transparent 70%);
+  background: radial-gradient(circle at center, rgba(var(--gold-rgb), 0.12) 0%, transparent 70%);
   filter: blur(12px);
   opacity: 0;
   transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
@@ -887,22 +983,6 @@ a.sw-cell:focus-visible,
   }
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   THEME TRANSITION HELPER
-   Smooth transitions on elements that use CSS vars for backgrounds.
-   ═══════════════════════════════════════════════════════════════════════════ */
-*, *::before, *::after {
-  transition-property: background-color, border-color, color, fill, stroke, box-shadow;
-  transition-duration: 0s;
-}
-
-html.theme-transitioning *,
-html.theme-transitioning *::before,
-html.theme-transitioning *::after {
-  transition-duration: 0.6s !important;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1) !important;
-}
-
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
@@ -991,3 +1071,15 @@ html.theme-transitioning *::after {
     @apply font-sans;
   }
 }
+
+/* ─── Journey timeline ─── */
+.journey { view-timeline: --journey block; view-timeline-inset: auto 20%; }
+@supports (animation-timeline: scroll()) {
+  .journey-line {
+    animation: grow-y linear both;
+    animation-timeline: --journey;
+    animation-range: entry-crossing 0% entry-crossing calc(100% + 10vh);
+  }
+}
+.journey-dot { transform: scale(0); transition: transform 0.7s cubic-bezier(0.34, 1.7, 0.5, 1) 0.25s; }
+[data-in] .journey-dot { transform: none; }

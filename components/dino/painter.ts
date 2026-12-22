@@ -5,12 +5,12 @@ import { BODIES, FRAME } from "./frames";
 import { PETS, PET_FRAME } from "./pets";
 import { ARMS, bakeHero, type Hero } from "./hero";
 import { TALL, looseFor } from "./rig";
+import { GOLD, GOLD_INK, GOLD_LO, INK_SOFT as INK, goldAlpha, inkAlpha } from "../../lib/theme";
 import { MAX_HEARTS, type DinoWorld, type Enemy, type Layout, type Prop } from "./world";
 
 /* Draws the world. Artwork is scaled to the screen once, when the size changes;
    after that a frame is little more than one drawImage per visible object. */
 
-const INK = "#3a322b";
 const DUST = "#918778";
 const STRIDE = [0, 1, 0, 2];
 const FLAP = [0, 1, 2, 1];
@@ -97,11 +97,11 @@ export class DinoPainter {
       glow: bakeGlow(cell * 8, "plasma"), ember: bakeGlow(cell * 8, "ember"),
       star: bakeStar(cell * 12), bubble: this.bakeBubble(layout.dinoH * 0.66 * scale),
       digits: [..."0123456789"].map((c) => bakeText(c, text, INK)),
-      points: [..."0123456789+"].map((c) => bakeText(c, text, "#d9480f")),
+      points: [..."0123456789+"].map((c) => bakeText(c, text, GOLD_INK)),
       labels: {
-        over: bakeText("RUN OVER", text * 1.6, "#d9480f"),
-        best: bakeText("BEST", text, INK), record: bakeText("NEW BEST", text, "#d9480f"), up: bakeText("^", text * 1.2, "#d9480f"),
-        shield: bakeText("SHIELD", text, "#127f93"), speed: bakeText("SPEED X2", text, "#c25a00"), heart: bakeText("HEART", text, "#c92a2a"),
+        over: bakeText("RUN OVER", text * 1.6, GOLD_INK),
+        best: bakeText("BEST", text, INK), record: bakeText("NEW BEST", text, GOLD_INK), up: bakeText("^", text * 1.2, GOLD_INK),
+        shield: bakeText("SHIELD", text, "#127f93"), speed: bakeText("SPEED X2", text, GOLD_LO), heart: bakeText("HEART", text, "#c92a2a"),
       },
     };
     this.panel = canvasOf(px * 140 * (compact ? 1.65 : 1) * scale, px * 34 * scale);
@@ -319,11 +319,11 @@ export class DinoPainter {
         if (power > 0) {
           const right = p.x - p.w * 0.2, left = p.x - p.w / 2 - world.beam;
           if (power === 1) {
-            ctx.fillStyle = "rgba(255, 110, 20, 0.35)"; ctx.fillRect(left, core - px * 1.8, right - left, px * 3.6);
-            ctx.fillStyle = "#ff7a1a"; ctx.fillRect(left, core - px, right - left, px * 2);
+            ctx.fillStyle = goldAlpha(0.35); ctx.fillRect(left, core - px * 1.8, right - left, px * 3.6);
+            ctx.fillStyle = GOLD; ctx.fillRect(left, core - px, right - left, px * 2);
             ctx.fillStyle = "#fffbe8"; ctx.fillRect(left, core - px * 0.4, right - left, px * 0.8);
           } else if (Math.floor(world.petClock * 16) % 2) {
-            ctx.fillStyle = "#ff7a1a"; ctx.fillRect(left, core - px * 0.25, right - left, px * 0.5);
+            ctx.fillStyle = GOLD; ctx.fillRect(left, core - px * 0.25, right - left, px * 0.5);
           }
         }
         this.sprite("laser", 0, p.x, middle);
@@ -364,7 +364,7 @@ export class DinoPainter {
       if (e.charge > 0 && e.shotsAt.length) {
         // Dashes run along the line of fire before the shot.
         const y = ground - e.h * 0.72, mouth = e.x - e.w / 2;
-        ctx.fillStyle = "#e2580c";
+        ctx.fillStyle = GOLD_LO;
         ctx.globalAlpha = 0.25 + 0.5 * e.charge;
         for (let i = 0; i < 7; i++) {
           const along = ((i + (world.petClock * 3) % 1) / 7) * px * 60;
@@ -385,8 +385,8 @@ export class DinoPainter {
     if (spec.health > 1 && e.hits > 0 && !flash) {
       const width = px * 5 * spec.health, left = this.snap(e.x - width / 2), y = this.snap(e.y - e.h / 2 - px * 3.5);
       const rest = Math.max(0, 1 - e.hits / (spec.health * this.weapon.rounds));
-      ctx.fillStyle = "rgba(58, 50, 43, 0.35)"; ctx.fillRect(left, y, width, px * 1.2);
-      ctx.fillStyle = "#e2580c"; ctx.fillRect(left, y, width * rest, px * 1.2);
+      ctx.fillStyle = inkAlpha(0.35); ctx.fillRect(left, y, width, px * 1.2);
+      ctx.fillStyle = GOLD_LO; ctx.fillRect(left, y, width * rest, px * 1.2);
     }
   }
 

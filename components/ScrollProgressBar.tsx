@@ -1,21 +1,19 @@
 "use client";
 
-import { motion, useScroll, useSpring } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { scrollFallback } from "@/lib/scrollFallback";
 
 export function ScrollProgressBar() {
-  const { scrollYProgress } = useScroll();
-  
-  // Smooth out the progress bar
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 30,
-    restDelta: 0.001
-  });
-
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => scrollFallback(() => {
+    const root = document.documentElement;
+    if (ref.current) ref.current.style.transform = `scaleX(${root.scrollTop / Math.max(1, root.scrollHeight - root.clientHeight)})`;
+  }), []);
   return (
-    <motion.div
-      className="fixed left-0 top-0 z-[60] h-[2px] w-full origin-left bg-gradient-to-r from-[#c2410c] via-[#ff8a3d] to-[#b87333] will-change-transform"
-      style={{ scaleX }}
+    <div
+      ref={ref}
+      aria-hidden="true"
+      className="scroll-progress fixed left-0 top-0 z-[60] h-[2px] w-full bg-gradient-to-r from-[#805823] via-gold to-[#a87530]"
     />
   );
 }

@@ -65,11 +65,17 @@ export function MagneticNavItem({ href, label, isActive, mouseX }: MagneticNavIt
     };
   }, []);
 
-  // Distance from cursor center to this element's center (in px)
+  // Distance from cursor center to this element's center (in px). The centre is
+  // measured once per visit: reading it on every mouse move forced a re-layout.
+  const centerRef = useRef<number | null>(null);
+  useEffect(() => mouseX.on("change", (x) => { if (x === Infinity) centerRef.current = null; }), [mouseX]);
   const distance = useTransform(mouseX, (val) => {
-    const bounds = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
-    const center = bounds.x + bounds.width / 2;
-    return val - center;
+    if (val === Infinity) return Infinity; // pointer away: nothing to measure
+    if (centerRef.current === null) {
+      const bounds = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
+      centerRef.current = bounds.x + bounds.width / 2;
+    }
+    return val - centerRef.current;
   });
 
   // Scale: hover center → 1.14, neighbors fall off naturally
@@ -80,7 +86,7 @@ export function MagneticNavItem({ href, label, isActive, mouseX }: MagneticNavIt
   const ySync = useTransform(distance, [-100, 0, 100], [0, -3, 0]);
   const y = useSpring(ySync, { mass: 0.08, stiffness: 260, damping: 18 });
 
-  // Orange bloom on proximity
+  // Gold bloom on proximity
   const bgOpacitySync = useTransform(distance, [-80, 0, 80], [0, 1, 0]);
   const bgOpacity = useSpring(bgOpacitySync, { mass: 0.08, stiffness: 260, damping: 22 });
 
@@ -93,27 +99,32 @@ export function MagneticNavItem({ href, label, isActive, mouseX }: MagneticNavIt
       style={{ scale, y }}
       className={`font-syne relative inline-block rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors duration-150 select-none ${
         isActive
-          ? "text-[#1a1612]"
-          : "text-[#3a322b]/85 hover:text-[#1a1612]"
+          ? "text-ink"
+          : "text-ink-soft/85 hover:text-ink"
       }`}
     >
-      {/* Orange liquid glass: translucent tint, light top rim, soft drop shadow.
-          The active section gets a denser tint. */}
+      {/* Gold liquid glass: translucent tint, light top rim, soft drop shadow.
+          The active section is solid brushed gold. */}
       <span
         aria-hidden
-        className={`absolute inset-0 rounded-full border border-white/45 bg-gradient-to-b shadow-[0_6px_16px_-4px_rgba(255,138,61,0.35),inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-2px_6px_rgba(255,106,0,0.16)] ${
+        className={`absolute inset-0 rounded-full border border-white/55 shadow-[0_6px_16px_-4px_rgba(var(--gold-rgb),0.35),inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-2px_6px_rgba(var(--gold-rgb),0.16)] ${
           isActive
-            ? "from-[#ff7a1f]/85 to-[#ff6a00]/95"
-            : "from-[#ff8a3d]/45 to-[#ff8a3d]/70"
+            ? "gold-metal"
+            : "bg-gradient-to-b from-gold-hi/45 to-gold/60"
         }`}
       />
       {/* Brighter tint and glow — fades in on proximity */}
       <motion.span
         aria-hidden
-        className="absolute inset-0 rounded-full bg-[#ff8a3d]/35 shadow-[0_10px_24px_-4px_rgba(255,138,61,0.5)]"
+        className="absolute inset-0 rounded-full bg-gold/35 shadow-[0_10px_24px_-4px_rgba(var(--gold-rgb),0.5)]"
         style={{ opacity: bgOpacity }}
       />
-      <span className="relative z-10">{display}</span>
+      {/* The real label holds the width; while the letters scramble they are drawn
+          over it, so the other nav items never shift. */}
+      <span className="relative z-10 block">
+        <span className={display === label ? "" : "invisible"}>{label}</span>
+        {display !== label && <span aria-hidden className="absolute inset-0 text-center whitespace-nowrap">{display}</span>}
+      </span>
     </motion.a>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 import { identity, heroStats as STATS } from "@/lib/portfolio";
 
-import { motion } from "framer-motion";
 import { Download } from "lucide-react";
 
 /**
@@ -10,25 +9,17 @@ import { Download } from "lucide-react";
  */
 export function StatsCard() {
   return (
-    <motion.div
+    <div
       // Phones (< 768px): full content width, stats in three equal columns,
       // résumé below. From 768px: the original single inline row.
-      className="relative flex w-full max-w-[26rem] flex-col items-stretch gap-0 overflow-hidden rounded-2xl md:w-auto md:max-w-none md:flex-row"
+      className="relative flex w-full max-w-[26rem] flex-col items-stretch gap-0 overflow-hidden rounded-2xl md:w-auto md:max-w-none md:flex-row transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-[3px]"
       style={{
         // Frosted look without backdrop-filter: the runner moves behind this
         // card, which would force the blur to be recomputed on every frame.
         background: "rgba(246, 241, 233, 0.94)",
         border: "1px solid rgba(255, 255, 255, 0.55)",
         boxShadow:
-          "0 22px 60px rgba(58,50,43,0.16), 0 4px 20px rgba(58,50,43,0.07), inset 0 1px 0 rgba(255,255,255,0.85), inset 0 -2px 8px rgba(58,50,43,0.05)",
-      }}
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.6, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      whileHover={{
-        y: -3,
-        boxShadow:
-          "0 30px 84px rgba(58,50,43,0.22), 0 4px 24px rgba(58,50,43,0.09), inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -2px 8px rgba(58,50,43,0.06)",
+          "0 22px 60px rgba(var(--ink-rgb),0.16), 0 4px 20px rgba(var(--ink-rgb),0.07), inset 0 1px 0 rgba(255,255,255,0.85), inset 0 -2px 8px rgba(var(--ink-rgb),0.05)",
       }}
     >
       {/* Specular sheen — the top-light streak that reads as "glass" */}
@@ -52,11 +43,11 @@ export function StatsCard() {
           >
             <span
               className="font-montserrat text-xl font-black leading-none tracking-tight md:text-2xl"
-              style={{ color: stat.accent ? "#ff8a3d" : "#1a1612" }}
+              style={{ color: stat.accent ? "var(--gold-ink)" : "#14181c" }}
             >
               {stat.value}
             </span>
-            <span className="font-researcher text-[11px] font-bold uppercase leading-[1.3] tracking-[0.12em] text-[rgba(58,50,43,0.72)] md:whitespace-nowrap md:text-[8.5px] md:leading-normal md:tracking-[0.22em] md:text-[rgba(58,50,43,0.45)]">
+            <span className="font-researcher text-[11px] font-bold uppercase leading-[1.3] tracking-[0.12em] text-[rgba(var(--ink-rgb),0.72)] md:whitespace-nowrap md:text-[8.5px] md:leading-normal md:tracking-[0.22em] md:text-[rgba(var(--ink-rgb),0.45)]">
               {stat.label}
             </span>
           </div>
@@ -87,6 +78,6 @@ export function StatsCard() {
           MY RESUME
         </span>
       </a>
-    </motion.div>
+    </div>
   );
 }

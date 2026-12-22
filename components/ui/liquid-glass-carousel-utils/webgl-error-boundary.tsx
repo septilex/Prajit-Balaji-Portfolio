@@ -38,7 +38,7 @@ export class WebGLErrorBoundary extends Component<WebGLErrorBoundaryProps, WebGL
 export function WebGLFallback({ className, message }: { className?: string; message: string }) {
   return (
     <div className={cn("flex items-center justify-center bg-transparent", className)}>
-      <p className="text-sm font-medium text-[#f2ece1]/70">{message}</p>
+      <p className="text-sm font-medium text-marble/70">{message}</p>
     </div>
   );
 }

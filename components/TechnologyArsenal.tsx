@@ -9,7 +9,7 @@ function ArsenalHUD() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden text-[#3a322b]/55"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden text-ink-soft/55"
     >
       <svg
         className="absolute inset-0 h-full w-full"
@@ -30,7 +30,7 @@ function ArsenalHUD() {
           <path d="M1512 610H1380L1340 650H1170" />
         </g>
 
-        <g stroke="#ff8a3d" strokeWidth="1.4" opacity="1.0">
+        <g stroke="var(--gold-lo)" strokeWidth="1.4" opacity="1.0">
           <path d="M38 206L88 256" />
           <path d="M1562 206L1512 256" />
           <path d="M170 790L220 740" />
@@ -50,7 +50,7 @@ function ArsenalHUD() {
           <path d="M1180 120V780" />
         </g>
 
-        <g stroke="#ff8a3d" strokeWidth="1">
+        <g stroke="var(--gold-lo)" strokeWidth="1">
           <path d="M82 370v34M65 387h34" />
           <path d="M1518 370v34M1501 387h34" />
           <path d="M92 706v30M77 721h30" />
@@ -63,9 +63,9 @@ function ArsenalHUD() {
           <circle cx="800" cy="450" r="330" strokeDasharray="40 12 2 12" />
         </g>
 
-        <g stroke="#ff8a3d" opacity=".95">
+        <g stroke="var(--gold-lo)" opacity=".95">
           <circle cx="800" cy="450" r="250" strokeDasharray="3 11" />
-          <circle cx="800" cy="450" r="5" fill="#ff8a3d" />
+          <circle cx="800" cy="450" r="5" fill="var(--gold)" />
         </g>
 
         <g stroke="currentColor" opacity=".54">
@@ -73,7 +73,7 @@ function ArsenalHUD() {
           <path d="M548 198l22 22M1052 198l-22 22M548 702l22-22M1052 702l-22-22" />
         </g>
 
-        <g fill="#ff8a3d">
+        <g fill="var(--gold)">
           <circle cx="420" cy="120" r="3" />
           <circle cx="1180" cy="120" r="3" />
           <circle cx="420" cy="780" r="3" />
@@ -99,7 +99,7 @@ function ArsenalHUD() {
       </div>
 
       <div className="absolute left-[7%] bottom-[17%] hidden md:block opacity-100">
-        <div className="mb-2 font-researcher text-[8px] uppercase tracking-[0.42em] text-[#3a322b]/60">
+        <div className="mb-2 font-researcher text-[8px] uppercase tracking-[0.42em] text-ink-soft/60">
           TECHNICAL INDEX
         </div>
 
@@ -107,7 +107,7 @@ function ArsenalHUD() {
           {Array.from({ length: 15 }).map((_, i) => (
             <span
               key={i}
-              className="h-1 w-1 rounded-full bg-[#ff8a3d]/50"
+              className="h-1 w-1 rounded-full bg-gold/50"
             />
           ))}
         </div>
@@ -118,7 +118,7 @@ function ArsenalHUD() {
           DIGITAL / CREATIVE
         </div>
 
-        <div className="mt-1 font-researcher text-[7px] uppercase tracking-[0.25em] text-[#3a322b]/80">
+        <div className="mt-1 font-researcher text-[7px] uppercase tracking-[0.25em] text-ink-soft/80">
           BUILD • DEPLOY • SCALE
         </div>
       </div>
@@ -136,27 +136,27 @@ export function TechnologyArsenal() {
 
       <div className="relative z-10 w-full max-w-[1600px] mx-auto">
         <div className="px-6 md:px-12">
-        <div className="mb-8 flex items-center gap-4 text-[10px] uppercase tracking-[0.3em] text-[#a89c8d]/70 font-researcher">
+        <div className="mb-8 flex items-center gap-4 text-[10px] uppercase tracking-[0.3em] text-steel/70 font-researcher">
           <span>03</span>
 
-          <span className="h-px w-12 bg-[#5a3f2a]/60 dark:bg-[#5a3f2a]/60 light:bg-black/10" />
+          <span className="h-px w-12 bg-gold-lo/60 dark:bg-gold-lo/60 light:bg-black/10" />
 
-          <span className="text-[#ff8a3d] font-black text-[13px] md:text-[15px] tracking-[0.4em]">
+          <span className="text-gold-ink font-black text-[13px] md:text-[15px] tracking-[0.4em]">
             Technology Arsenal
           </span>
         </div>
 
         <div className="relative">
-          <div className="absolute -left-5 top-[0.2em] hidden h-10 w-px bg-[#ff8a3d] md:block" />
+          <div className="absolute -left-5 top-[0.2em] hidden h-10 w-px bg-gold md:block" />
 
           <WordReveal
             text="A modern arsenal for"
             accentText="building at the edge."
-            className="font-display max-w-5xl text-[clamp(1.5rem,3.5vw,4rem)] font-black leading-[0.9] tracking-[-0.03em] mb-20 md:mb-32 text-[#f2ece1] dark:text-[#f2ece1] light:text-[#1a1612]"
+            className="font-display max-w-5xl text-[clamp(1.5rem,3.5vw,4rem)] font-black leading-[0.9] tracking-[-0.03em] mb-20 md:mb-32 text-marble dark:text-marble light:text-ink"
           />
         </div>
 
-        <div className="mb-8 flex items-center justify-between font-researcher text-[8px] uppercase tracking-[0.35em] text-[#3a322b]/40 md:mb-10">
+        <div className="mb-8 flex items-center justify-between font-researcher text-[8px] uppercase tracking-[0.35em] text-ink-soft/40 md:mb-10">
           <span>CORE TECHNOLOGIES</span>
           <span className="hidden md:block">
             01 — 20 / CONTINUOUSLY EVOLVING
@@ -164,7 +164,7 @@ export function TechnologyArsenal() {
         </div>
       </div>
 
-      <ScrollReveal initialTransform="translateY(40px)" delay={200}>
+      <ScrollReveal delay={200}>
         <div className="relative z-10 flex w-full select-none flex-col gap-6 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
           <ProximityPillRow
             techs={[
@@ -204,7 +204,7 @@ export function TechnologyArsenal() {
         </div>
       </ScrollReveal>
 
-        <div className="relative z-10 mt-10 flex items-center justify-between px-6 font-researcher text-[8px] uppercase tracking-[0.32em] text-[#3a322b]/55 md:px-12">
+        <div className="relative z-10 mt-10 flex items-center justify-between px-6 font-researcher text-[8px] uppercase tracking-[0.32em] text-ink-soft/55 md:px-12">
           <span>01 / FRONTEND</span>
           <span>02 / BACKEND</span>
           <span>03 / AI SYSTEMS</span>

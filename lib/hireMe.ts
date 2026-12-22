@@ -16,6 +16,7 @@ function set(next: boolean) {
 
 export const openHireMe = () => set(true);
 export const closeHireMe = () => set(false);
+export const isHireMeOpen = () => open;
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

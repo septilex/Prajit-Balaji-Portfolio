@@ -56,7 +56,7 @@ export function ExpertiseHoverItem({ name, index, mouseY }: ExpertiseHoverItemPr
   return (
     <div
       ref={ref}
-      className="group/skill relative cursor-default border-b border-[#3a2a1c]/12 hover:border-[#ff8a3d]/25 transition-colors duration-300"
+      className="group/skill relative cursor-default border-b border-ink-line/12 hover:border-gold-lo/25 transition-colors duration-300"
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{ perspective: "900px" }}
@@ -71,7 +71,7 @@ export function ExpertiseHoverItem({ name, index, mouseY }: ExpertiseHoverItemPr
         className="flex items-center justify-between py-4 px-4 -mx-4 origin-center"
       >
         <motion.div
-          className="absolute left-0 top-0 w-[3px] rounded-r-full bg-[#ff8a3d] origin-top"
+          className="absolute left-0 top-0 w-[3px] rounded-r-full bg-gold origin-top"
           style={{
             scaleY: glowOpacity,
             height: "100%",
@@ -80,19 +80,19 @@ export function ExpertiseHoverItem({ name, index, mouseY }: ExpertiseHoverItemPr
 
         <motion.div
           aria-hidden
-          className="absolute inset-0 rounded-sm bg-gradient-to-r from-[#ff8a3d]/[0.03] to-transparent"
+          className="absolute inset-0 rounded-sm bg-gradient-to-r from-gold/[0.03] to-transparent"
           style={{ opacity: glowOpacity }}
         />
 
         <motion.span
-          className="relative font-sans text-sm text-[#3a322b]/65 transition-colors duration-300 group-hover/skill:text-[#3a322b]"
+          className="relative font-sans text-sm text-ink-soft/65 transition-colors duration-300 group-hover/skill:text-ink-soft"
           style={{ translateZ: 14 }}
         >
           {name}
         </motion.span>
 
         <motion.span
-          className="relative font-researcher text-xs tracking-wider text-[#3a322b]/25 transition-colors duration-300 group-hover/skill:text-[#ff8a3d]"
+          className="relative font-researcher text-xs tracking-wider text-ink-soft/25 transition-colors duration-300 group-hover/skill:text-gold-ink"
           style={{ translateZ: 8 }}
         >
           {padded}

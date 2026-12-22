@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef } from "react";
-import { motion, useInView } from "framer-motion";
+import { useReveal } from "@/lib/useReveal";
+import { GOLD_INK, INK_SOFT } from "@/lib/theme";
 
 // ─── AnimatedHeroHeading ──────────────────────────────────────────────────────
 // Renders a multi-line hero heading in the Syed Moinuddin editorial style:
@@ -13,33 +13,16 @@ import { motion, useInView } from "framer-motion";
 interface AnimatedHeroHeadingProps {
   lines: string[];
   className?: string;
-  // Optional per-word highlight: if any word matches, it gets orange treatment
+  // Optional per-word highlight: if any word matches, it gets gold treatment
   accentWords?: string[];
 }
-
-// Bezier typed as const so Framer Motion's Variants type accepts it
-const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as [number, number, number, number];
-
-const lineVariants = {
-  hidden: { y: "110%", opacity: 0 },
-  visible: (i: number) => ({
-    y: "0%",
-    opacity: 1,
-    transition: {
-      duration: 0.85,
-      ease: EASE_OUT_EXPO,
-      delay: i * 0.12,
-    },
-  }),
-};
 
 export function AnimatedHeroHeading({
   lines,
   className = "",
   accentWords = [],
 }: AnimatedHeroHeadingProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-80px" });
+  const ref = useReveal<HTMLDivElement>();
 
   const accentSet = new Set(accentWords.map((w) => w.toUpperCase()));
 
@@ -48,30 +31,23 @@ export function AnimatedHeroHeading({
       {lines.map((line, lineIdx) => {
         // Split into words so we can accent individual ones
         const words = line.split(" ");
-        const hasAccent = words.some((w) =>
-          accentSet.has(w.replace(/[^A-Z]/g, "").toUpperCase())
-        );
-
         return (
           // overflow-hidden is the key — it clips the translate-Y travel
           // We add a tiny bit of negative margin and positive padding so wide glyphs don't clip at the right edge
           <div key={lineIdx} className="overflow-hidden -mr-4 -mb-2">
-            <motion.div
-              custom={lineIdx}
-              variants={lineVariants}
-              initial="hidden"
-              animate={inView ? "visible" : "hidden"}
-              className="flex flex-wrap pr-4 pb-2"
+            <div
+              className="line-rise flex flex-wrap pr-4 pb-2"
               style={{
+                "--i": lineIdx,
                 // Critical: Syne 800 for the big editorial feel
                 fontFamily: "var(--next-font-syne), 'Cabinet Grotesk', system-ui, sans-serif",
                 fontWeight: 800,
-                fontSize: "clamp(1.8rem, 3.5vw, 3.8rem)",
+                fontSize: "clamp(1.8rem, 3.35vw, 3.45rem)",
                 lineHeight: 1.05,
                 letterSpacing: "-0.02em",
                 textTransform: "uppercase",
                 whiteSpace: "nowrap",
-              }}
+              } as React.CSSProperties}
             >
               {words.map((word, wordIdx) => {
                 const bare = word.replace(/[^A-Za-z]/g, "").toUpperCase();
@@ -84,17 +60,17 @@ export function AnimatedHeroHeading({
                     key={wordIdx}
                     className="mr-[0.18em] last:mr-0"
                     style={{
-                      color: isAccent ? "#ff8a3d" : "#3a322b",
+                      color: isAccent ? GOLD_INK : INK_SOFT,
                     }}
                   >
                     {root}
                     {punctuation && (
-                      <span style={{ color: "#3a322b" }}>{punctuation}</span>
+                      <span style={{ color: INK_SOFT }}>{punctuation}</span>
                     )}
                   </span>
                 );
               })}
-            </motion.div>
+            </div>
           </div>
         );
       })}

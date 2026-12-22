@@ -19,9 +19,9 @@ interface IntroLoadingBarProps {
 
 const PIXEL_COLS = 24; // number of pixel columns in the bar
 
-const FILLED_EDGE = "#ff8a3d";
-const FILLED_ACCENT = "rgba(255, 138, 61, 0.8)";
-const FILLED_BASE = "rgba(58, 50, 43, 0.6)";
+const FILLED_EDGE = "var(--gold)";
+const FILLED_ACCENT = "rgba(var(--gold-rgb), 0.8)";
+const FILLED_BASE = "rgba(var(--ink-rgb), 0.6)";
 
 function colColor(i: number, filledCols: number) {
   if (i >= filledCols) return "transparent";
@@ -97,14 +97,14 @@ export function IntroLoadingBar({
       {/* Top label row */}
       <div className="flex items-center justify-between w-full max-w-xs md:max-w-sm px-0.5">
         <span
-          className="text-[9px] md:text-[10px] uppercase tracking-[0.35em] text-[#3a322b]/40"
+          className="text-[9px] md:text-[10px] uppercase tracking-[0.35em] text-ink-soft/40"
           style={{ fontFamily: "'Courier New', monospace" }}
         >
           LOADING
         </span>
         <span
           ref={labelRef}
-          className="text-[9px] md:text-[10px] tracking-[0.2em] text-[#3a322b]/40 tabular-nums"
+          className="text-[9px] md:text-[10px] tracking-[0.2em] text-ink-soft/40 tabular-nums"
           style={{ fontFamily: "'Courier New', monospace" }}
         >
           0%
@@ -113,10 +113,10 @@ export function IntroLoadingBar({
 
       {/* Pixel bar track */}
       <div
-        className="relative w-full max-w-xs md:max-w-sm h-[10px] md:h-[12px] border border-[#3a322b]/18 bg-[#3a322b]/[0.03] rounded-sm overflow-hidden"
+        className="relative w-full max-w-xs md:max-w-sm h-[10px] md:h-[12px] border border-ink-soft/18 bg-ink-soft/[0.03] rounded-sm overflow-hidden"
         style={{
           imageRendering: "pixelated",
-          boxShadow: "inset 0 1px 3px rgba(58,50,43,0.06)",
+          boxShadow: "inset 0 1px 3px rgba(var(--ink-rgb),0.06)",
         }}
       >
         {/* Pixel columns grid */}
@@ -141,7 +141,7 @@ export function IntroLoadingBar({
             transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
             style={{
               background:
-                "linear-gradient(90deg, transparent 0%, rgba(255,138,61,0.15) 50%, transparent 100%)",
+                "linear-gradient(90deg, transparent 0%, rgba(var(--gold-rgb),0.15) 50%, transparent 100%)",
               width: "40%",
             }}
           />
@@ -154,7 +154,7 @@ export function IntroLoadingBar({
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 1, 0.7] }}
           transition={{ duration: 0.3, times: [0, 0.2, 1] }}
-          className="text-[9px] md:text-[10px] uppercase tracking-[0.35em] text-[#ff8a3d]"
+          className="text-[9px] md:text-[10px] uppercase tracking-[0.35em] text-gold-ink"
           style={{ fontFamily: "'Courier New', monospace" }}
         >
           READY

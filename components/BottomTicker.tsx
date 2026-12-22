@@ -5,12 +5,12 @@ import { useRef, useState, useEffect } from "react";
 
 
 
-/** Orange diamond separator */
+/** Gold diamond separator */
 function Sep() {
   return (
     <span
       aria-hidden="true"
-      className="mx-6 shrink-0 text-[#ff8a3d] text-[10px] leading-none"
+      className="mx-6 shrink-0 text-gold text-[10px] leading-none"
       style={{ userSelect: "none" }}
     >
       ✦
@@ -39,12 +39,6 @@ function TickerRow({ reverse = false }: { reverse?: boolean }) {
   return (
     <div
       className="relative flex overflow-hidden"
-      style={{
-        maskImage:
-          "linear-gradient(to right, transparent, black 6%, black 94%, transparent)",
-        WebkitMaskImage:
-          "linear-gradient(to right, transparent, black 6%, black 94%, transparent)",
-      }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={() => setPaused(true)}
@@ -75,20 +69,23 @@ function TickerRow({ reverse = false }: { reverse?: boolean }) {
           </span>
         ))}
       </div>
+      {/* The ends fade into the strip's own colour: a mask over a moving layer is redrawn every frame. */}
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-[6%] bg-gradient-to-r from-[#14181c] to-transparent" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-[6%] bg-gradient-to-l from-[#14181c] to-transparent" />
     </div>
   );
 }
 
 /**
  * BottomTicker — full-width black strip with two counter-scrolling rows of
- * tech stack items separated by orange diamond separators.
+ * tech stack items separated by gold diamond separators.
  */
 export function BottomTicker() {
   return (
     <div
       className="w-full overflow-hidden"
       style={{
-        background: "#1a1612",
+        background: "#14181c",
         borderTop: "1px solid rgba(255,255,255,0.06)",
       }}
     >

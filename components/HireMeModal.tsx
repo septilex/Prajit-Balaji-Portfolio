@@ -6,7 +6,7 @@ import { X, Sparkles, CheckCircle2, Loader2, Download } from "lucide-react";
 import { Magnetic } from "@/components/ui/Magnetic";
 import { toCanvas, getFontEmbedCSS } from "html-to-image";
 import { Genie } from "@/lib/genie";
-import { afterIntroIdle } from "@/lib/intro";
+import { whenQuiet } from "@/lib/whenQuiet";
 import { sendContactInquiry } from "@/lib/contact";
 import { useHireMeOpen, closeHireMe } from "@/lib/hireMe";
 
@@ -56,14 +56,14 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
       aria-modal={isCaptureMode ? undefined : "true"}
       aria-labelledby={isCaptureMode ? undefined : "hire-me-title"}
       tabIndex={-1}
-      className={`relative w-full max-w-[1100px] max-h-[90vh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-[28px] md:rounded-[36px] border border-[var(--border-medium)] p-6 md:p-8 shadow-[0_25px_70px_rgba(0,0,0,0.6),0_0_35px_rgba(255,138,61,0.15)] custom-scrollbar bg-[var(--bg-card)]`}
+      className={`relative w-full max-w-[1100px] max-h-[90vh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-[28px] md:rounded-[36px] border border-[var(--border-medium)] p-6 md:p-8 shadow-[0_25px_70px_rgba(0,0,0,0.6),0_0_35px_rgba(var(--gold-rgb),0.15)] custom-scrollbar bg-[var(--bg-card)]`}
     >
 
-      {/* Ambient orange glow in the top corner. A radial gradient, not a blur
+      {/* Ambient gold glow in the top corner. A radial gradient, not a blur
           filter, so the snapshot used by the opening animation matches it. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-[radial-gradient(circle,rgba(255,138,61,0.12)_0%,rgba(255,138,61,0.06)_40%,transparent_70%)]"
+        className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-[radial-gradient(circle,rgba(var(--gold-rgb),0.12)_0%,rgba(var(--gold-rgb),0.06)_40%,transparent_70%)]"
       />
       {/* Glass specular sheen */}
       <div
@@ -76,7 +76,7 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
         type="button"
         onClick={onClose}
         aria-label="Close modal"
-        className={`absolute top-6 right-6 md:top-8 md:right-8 z-[60] group flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--fg-mute)] transition-all duration-200 hover:border-[#ff8a3d]/50 hover:bg-[#ff8a3d]/10 hover:text-[var(--amber)] ${
+        className={`absolute top-6 right-6 md:top-8 md:right-8 z-[60] group flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--fg-mute)] transition-all duration-200 hover:border-gold-lo/50 hover:bg-gold/10 hover:text-[var(--amber)] ${
           "bg-[var(--bg-elev)]/80"
         }`}
       >
@@ -90,8 +90,8 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
         <div className="flex flex-col">
           {/* Header */}
           <div>
-            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.3em] text-[#ff8a3d] font-researcher">
-              <Sparkles className="h-3.5 w-3.5 text-[#ff8a3d]" />
+            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.3em] text-gold-ink font-researcher">
+              <Sparkles className="h-3.5 w-3.5 text-gold-ink" />
               <span>Availability • Open for Work</span>
             </div>
             <h3
@@ -110,7 +110,7 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
             {/* Name */}
             <div>
               <label htmlFor={isCaptureMode ? undefined : "hire-name"} className="mb-1.5 block text-[10px] uppercase tracking-[0.25em] text-[var(--fg-mute)] font-semibold font-researcher">
-                Name <span className="text-[#ff8a3d]">*</span>
+                Name <span className="text-gold-ink">*</span>
               </label>
               <div className="relative">
                 <input
@@ -125,7 +125,7 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
                     setName?.(e.target.value);
                   }}
                   disabled={formState === "loading" || formState === "success"}
-                  className={`w-full rounded-2xl border bg-[var(--bg-elev)]/60 px-4 py-3 text-sm text-[var(--fg-primary)] transition-all duration-200 focus:border-[#ff8a3d] focus:outline-none focus:ring-1 focus:ring-[#ff8a3d]/50 ${
+                  className={`w-full rounded-2xl border bg-[var(--bg-elev)]/60 px-4 py-3 text-sm text-[var(--fg-primary)] transition-all duration-200 focus:border-gold-lo focus:outline-none focus:ring-1 focus:ring-gold-lo/50 ${
                     errors.name ? "border-red-500/80" : "border-[var(--border-subtle)]"
                   }`}
                 />
@@ -137,7 +137,7 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
             {/* Email */}
             <div>
               <label htmlFor={isCaptureMode ? undefined : "hire-email"} className="mb-1.5 block text-[10px] uppercase tracking-[0.25em] text-[var(--fg-mute)] font-semibold font-researcher">
-                Email <span className="text-[#ff8a3d]">*</span>
+                Email <span className="text-gold-ink">*</span>
               </label>
               <div className="relative">
                 <input
@@ -152,7 +152,7 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
                     setEmail?.(e.target.value);
                   }}
                   disabled={formState === "loading" || formState === "success"}
-                  className={`w-full rounded-2xl border bg-[var(--bg-elev)]/60 px-4 py-3 text-sm text-[var(--fg-primary)] transition-all duration-200 focus:border-[#ff8a3d] focus:outline-none focus:ring-1 focus:ring-[#ff8a3d]/50 ${
+                  className={`w-full rounded-2xl border bg-[var(--bg-elev)]/60 px-4 py-3 text-sm text-[var(--fg-primary)] transition-all duration-200 focus:border-gold-lo focus:outline-none focus:ring-1 focus:ring-gold-lo/50 ${
                     errors.email ? "border-red-500/80" : "border-[var(--border-subtle)]"
                   }`}
                 />
@@ -164,7 +164,7 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
             {/* What are you looking to build? */}
             <div>
               <label htmlFor={isCaptureMode ? undefined : "hire-details"} className="mb-1.5 block text-[10px] uppercase tracking-[0.25em] text-[var(--fg-mute)] font-semibold font-researcher">
-                What are you looking to build? <span className="text-[#ff8a3d]">*</span>
+                What are you looking to build? <span className="text-gold-ink">*</span>
               </label>
               <div className="relative">
                 <textarea
@@ -178,7 +178,7 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
                     setProjectDetails?.(e.target.value);
                   }}
                   disabled={formState === "loading" || formState === "success"}
-                  className={`w-full rounded-2xl border bg-[var(--bg-elev)]/60 px-4 py-3 text-sm text-[var(--fg-primary)] transition-all duration-200 focus:border-[#ff8a3d] focus:outline-none focus:ring-1 focus:ring-[#ff8a3d]/50 resize-none ${
+                  className={`w-full rounded-2xl border bg-[var(--bg-elev)]/60 px-4 py-3 text-sm text-[var(--fg-primary)] transition-all duration-200 focus:border-gold-lo focus:outline-none focus:ring-1 focus:ring-gold-lo/50 resize-none ${
                     errors.projectDetails ? "border-red-500/80" : "border-[var(--border-subtle)]"
                   }`}
                 />
@@ -193,7 +193,7 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
                 <button
                   type="submit"
                   disabled={isCaptureMode || formState === "loading" || formState === "success"}
-                  className="font-syne group relative flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-full border border-[#ff8a3d]/60 bg-gradient-to-r from-[#ff8a3d] via-[#e8742c] to-[#c2410c] px-6 py-3.5 text-sm font-bold tracking-wider uppercase text-[#1a0d05] shadow-[0_0_25px_rgba(255,138,61,0.35)]"
+                  className="font-syne group relative flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-full gold-metal border border-gold-lo/60 px-6 py-3.5 text-sm font-bold tracking-wider uppercase text-[#14181c] shadow-[0_0_25px_rgba(var(--gold-rgb),0.35)]"
                 >
                   {formState === "loading" && <Loader2 className="h-4 w-4 animate-spin" />}
                   {formState === "success" && <CheckCircle2 className="h-4 w-4" />}
@@ -209,7 +209,7 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
             <div className="pt-1 text-center">
               <span className="text-[11px] text-[var(--fg-mute)]/75 font-syne">
                 Prefer direct contact?{" "}
-                <a href={`mailto:${identity.email}`} className="text-[#ff8a3d] underline">{identity.email}</a>
+                <a href={`mailto:${identity.email}`} className="text-gold-ink underline">{identity.email}</a>
               </span>
             </div>
           </form>
@@ -343,10 +343,12 @@ export function HireMeModal() {
     };
   }, []);
 
-  // First snapshot, from the hidden copy, once the intro is done and the
-  // browser is idle (it inlines the web fonts, a large one-off job).
+  // First snapshot, from the hidden copy, after the intro. Inlining the web fonts
+  // and drawing the picture are both large one-off jobs, so each waits for its own
+  // moment when the visitor isn't moving.
   useEffect(() => {
-    return afterIntroIdle(() => {
+    let cancelDraw = () => {};
+    const draw = () => {
       // Measured after the intro: the preloader sets body overflow:hidden,
       // which would make the scrollbar width read as 0.
       setScrollbarWidth(window.innerWidth - document.documentElement.clientWidth);
@@ -362,7 +364,16 @@ export function HireMeModal() {
           })
           .catch((err) => console.warn("Pre-capture failed:", err));
       });
-    }, 3000);
+    };
+    const cancelFonts = whenQuiet(() => {
+      const node = hiddenCaptureRef.current;
+      if (!node) return;
+      getFontEmbedCSS(node)
+        .then((css) => { fontCssRef.current ??= css; })
+        .catch(() => {}) // the snapshot tries again by itself
+        .finally(() => { cancelDraw = whenQuiet(draw); });
+    });
+    return () => { cancelFonts(); cancelDraw(); };
   }, [snapshot]);
 
   // Open / close.
@@ -466,11 +477,10 @@ export function HireMeModal() {
     };
   }, [isOpen]);
 
-  // Once fully open: focus the dialog, stop the page behind from scrolling
-  // and restore the system cursor. Scrolling is stopped by blocking scroll
-  // input outside the dialog rather than by overflow:hidden on the body:
-  // removing the scrollbar re-laid out the whole page, a ~300ms stall right
-  // after every open and close.
+  // Once fully open: focus the dialog and stop the page behind from scrolling.
+  // That is done by blocking scroll input outside the dialog rather than by
+  // overflow:hidden on the body: removing the scrollbar re-laid out the whole
+  // page, a ~300ms stall right after every open and close.
   useEffect(() => {
     if (!settled) return;
     const dialog = dialogRef.current;
@@ -483,15 +493,11 @@ export function HireMeModal() {
     window.addEventListener("wheel", blockPointer, { passive: false });
     window.addEventListener("touchmove", blockPointer, { passive: false });
     window.addEventListener("keydown", blockKeys);
-    const root = document.documentElement;
-    const hadCustomCursor = root.classList.contains("has-custom-cursor");
-    root.classList.remove("has-custom-cursor");
     if (dialog && !dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
     return () => {
       window.removeEventListener("wheel", blockPointer);
       window.removeEventListener("touchmove", blockPointer);
       window.removeEventListener("keydown", blockKeys);
-      if (hadCustomCursor) root.classList.add("has-custom-cursor");
     };
   }, [settled]);
 
@@ -565,7 +571,7 @@ export function HireMeModal() {
       <div
         aria-hidden={!isOpen}
         inert={!isOpen}
-        className={"fixed top-0 bottom-0 left-0 z-[100] flex items-center justify-center p-4 sm:p-6 md:p-8 " + (isOpen ? "pointer-events-auto" : "pointer-events-none")}
+        className={"native-cursor fixed top-0 bottom-0 left-0 z-[100] flex items-center justify-center p-4 sm:p-6 md:p-8 " + (isOpen ? "pointer-events-auto" : "pointer-events-none")}
         style={layerStyle}
       >
         <ModalContent

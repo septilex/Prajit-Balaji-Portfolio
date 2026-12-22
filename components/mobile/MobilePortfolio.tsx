@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import { Download, Code2 as Github, BriefcaseBusiness as Linkedin, Mail, Camera as Instagram } from "lucide-react";
 import { backgroundRecords, biography, heroStats, identity, portfolioStats, roles, tickerItems, timeline } from "@/lib/portfolio";
@@ -13,26 +12,29 @@ import { MobileExpertise } from "./MobileExpertise";
 import { MobileGithub } from "./MobileGithub";
 import { MobileContact } from "./MobileContact";
 import { SectionHeading } from "./MobileSectionHeading";
+import { useAutoReveal } from "@/lib/useReveal";
+import { useSectionActivity } from "@/lib/useSectionActivity";
 import s from "./mobile.module.css";
 
+/** What glides in on the way down: section headings, paragraphs and cards. */
+const REVEALED = [`section:not(#hero) > *:not(dialog, .${s.recordGrid}, .${s.credentials}, .${s.timeline})`, `.${s.recordGrid} > *`, `.${s.credentials} > *`, `.${s.timeline} > *`].join(", ");
+
 export default function MobilePortfolio() {
-  // Match the desktop Hero name's scroll-linked exit.
-  const { scrollY } = useScroll();
-  const heroScale = useTransform(scrollY, [0, 700], [1, 0.9]);
-  const heroOpacity = useTransform(scrollY, [0, 700], [1, 0.15]);
-  const heroY = useTransform(scrollY, [0, 700], [0, 60]);
+  const root = useRef<HTMLDivElement>(null);
+  useAutoReveal(root, REVEALED);
+  useSectionActivity();
   useEffect(() => {
     // Restore incoming anchors after the selected presentation has loaded.
     const id = decodeURIComponent(window.location.hash.slice(1));
     if (id) document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
   }, []);
-  return <div className={s.portfolio} data-experience="mobile">
+  return <div ref={root} className={s.portfolio} data-experience="mobile">
     <MobileNavigation />
     <main id="mobile-main">
       <section id="hero" className={`${s.section} ${s.hero}`}>
         <div className={s.heroCopy}>
           <p className={s.availability}><span /> Available for projects · 2026</p>
-          <motion.h1 style={{ scale: heroScale, opacity: heroOpacity, y: heroY }}><Image src="/mobile-hero-name.png" alt="PRAJIT BALAJI" width={1686} height={933} loading="eager" unoptimized /></motion.h1>
+          <h1 className="hero-exit"><Image src="/mobile-hero-name-gold.webp" alt="PRAJIT BALAJI" width={1686} height={933} loading="eager" unoptimized /></h1>
           <p className={s.heroTitle}>{identity.title}</p>
           <div className={s.actions}><a className={s.primary} href="#projects">Explore my work</a><a className={s.secondary} href={identity.resume} download><Download size={17} /> Résumé</a></div>
         </div>

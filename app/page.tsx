@@ -16,7 +16,7 @@ const serverSnapshot = () => "pending";
 function Presentation() {
   // Server and first hydration agree. Only the selected presentation mounts.
   const experience = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
-  if (experience === "pending") return <div role="status" style={{ minHeight: "100svh", display: "grid", placeItems: "center", background: "#F8F6F2", color: "#1a1612" }}>Prajit Balaji - Loading portfolio</div>;
+  if (experience === "pending") return <div role="status" style={{ minHeight: "100svh", display: "grid", placeItems: "center", background: "#F8F6F2", color: "#14181c" }}>Prajit Balaji - Loading portfolio</div>;
   return experience === "desktop" ? <><DesktopEffects /><DesktopPortfolio /></> : <MobilePortfolio />;
 }
 export default function Home() {

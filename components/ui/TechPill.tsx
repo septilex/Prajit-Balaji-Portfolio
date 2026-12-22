@@ -21,29 +21,29 @@ export function TechPill({ tech, pillKey, dimmed = false }: {
   return (
     <span
       key={pillKey}
-      className={`group relative inline-flex items-center overflow-hidden rounded-full border px-7 py-4 select-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:scale-105 hover:border-[#ff8a3d]/50 hover:bg-[#ff8a3d]/[0.08] hover:shadow-[0_16px_32px_-8px_rgba(255,138,61,0.25)] ${
+      className={`group relative inline-flex items-center overflow-hidden rounded-full border px-7 py-4 select-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:scale-105 hover:border-gold-lo/50 hover:bg-gold/[0.08] hover:shadow-[0_16px_32px_-8px_rgba(var(--gold-rgb),0.25)] ${
         dimmed
-          ? "border-[#3a322b]/10 bg-[#3a322b]/[0.02] text-[#5a5046]"
-          : "border-[#3a322b]/10 bg-[#3a322b]/[0.02] text-[#3a322b]"
+          ? "border-ink-soft/10 bg-ink-soft/[0.02] text-[#5a5046]"
+          : "border-ink-soft/10 bg-ink-soft/[0.02] text-ink-soft"
       } font-syne text-[15px] font-bold tracking-wide md:text-[17px]`}
     >
       <span
-        className={`mr-3 h-2 w-2 shrink-0 rounded-full bg-[#ff8a3d] shadow-[0_0_12px_rgba(255,138,61,0.6)] transition-transform duration-300 group-hover:scale-125 ${
+        className={`mr-3 h-2 w-2 shrink-0 rounded-full bg-gold shadow-[0_0_12px_rgba(var(--gold-rgb),0.6)] transition-transform duration-300 group-hover:scale-125 ${
           dimmed ? "animate-pulse" : ""
         }`}
       />
 
-      <span className="relative z-10 transition-colors duration-300 group-hover:text-[#ff8a3d]">
+      <span className="relative z-10 transition-colors duration-300 group-hover:text-gold-ink">
         {tech}
       </span>
 
       {isAI && (
-        <span className="ml-3 hidden font-researcher text-[7px] uppercase tracking-[0.2em] text-[#ff8a3d]/60 sm:inline">
+        <span className="ml-3 hidden font-researcher text-[7px] uppercase tracking-[0.2em] text-gold-ink sm:inline">
           AI
         </span>
       )}
 
-      <span className="absolute inset-x-4 bottom-0 h-px origin-left scale-x-0 bg-[#ff8a3d]/50 transition-transform duration-300 group-hover:scale-x-100" />
+      <span className="absolute inset-x-4 bottom-0 h-px origin-left scale-x-0 bg-gold/50 transition-transform duration-300 group-hover:scale-x-100" />
     </span>
   );
 }

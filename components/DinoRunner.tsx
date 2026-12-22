@@ -40,49 +40,21 @@ function nextInCycle(key: string, count: number) {
 }
 
 /**
- * Prepares a slight, quarter-second rattle of everything on the hero screen.
- * Pieces move one by one because transforming a common parent would unpin the
- * fixed nav and dock. They get their own GPU layers up front: creating those at
- * the moment of the shot froze the page for a fifth of a second.
+ * A slight, quarter-second rattle of the game when the heavy gun fires. It used to
+ * shake the name, nav and buttons too, which looked like the page itself was
+ * stuttering, and kept every one of them on its own GPU layer.
  */
 function prepareShake(canvas: HTMLElement, compact: boolean) {
-  const root = canvas.closest("[data-experience]") ?? canvas.closest("main");
-  const hero = canvas.closest("section");
-  if (!root || !hero) return { shake: () => {}, release: () => {} };
-  const pieces = [...root.children, ...hero.children].filter((child): child is HTMLElement => {
-    if (!(child instanceof HTMLElement) || child.matches(".grain, .vignette, .grid-overlay")) return false;
-    // Every layer costs a little on each frame, so skip the sections below.
-    const style = getComputedStyle(child);
-    if (child.parentElement !== hero && !["fixed", "sticky"].includes(style.position)) return false;
-    // Bars pinned to an edge of the window, like the ticker, stay put: moved even a
-    // few pixels they open a gap to the page behind them.
-    if (style.position === "fixed") {
-      const box = child.getBoundingClientRect();
-      if (box.width > window.innerWidth * 0.9 && (box.bottom >= window.innerHeight - 2 || box.top <= 2)) return false;
-    }
-    // Only elements that already have their own layer order; giving others a
-    // transform would change what is drawn on top.
-    return parseInt(style.zIndex, 10) > 0 || (compact && child.parentElement === hero);
-  });
-  const before = pieces.map((piece) => piece.style.willChange);
-  pieces.forEach((piece) => { piece.style.willChange = "transform"; });
-
   const strength = compact ? 3 : 5;
   const frames = [[0, 0], [-1, 0.5], [0.8, -0.6], [-0.55, 0.3], [0.3, -0.2], [0, 0]].map(([x, y]) => ({
     transform: `translate(${x * strength}px, ${y * strength}px)`,
   }));
   let last = -Infinity;
-  return {
-    shake: () => {
-      // Tough visitors take several rounds: a rattle now and then, not a tremor.
-      if (performance.now() - last < 1000) return;
-      // Leave visitors alone once they have scrolled on or opened a dialog.
-      if (!compact && canvas.getBoundingClientRect().bottom < window.innerHeight * 0.45) return;
-      if (document.querySelector('[aria-modal="true"], dialog[open]')) return;
-      last = performance.now();
-      for (const piece of pieces) piece.animate(frames, { duration: 260, easing: "ease-out", composite: "add" });
-    },
-    release: () => pieces.forEach((piece, i) => { piece.style.willChange = before[i]; }),
+  return () => {
+    // Tough visitors take several rounds: a rattle now and then, not a tremor.
+    if (performance.now() - last < 1000) return;
+    last = performance.now();
+    canvas.animate(frames, { duration: 260, easing: "ease-out" });
   };
 }
 
@@ -140,7 +112,7 @@ export function DinoRunner({ inline = false, className }: { inline?: boolean; cl
     const skin = nextInCycle("dinoSkinIndex", DINO_COUNT);
 
     const rattle = weapon.shake && !still ? prepareShake(canvas, inline) : null;
-    const world = new DinoWorld({ weapon, onShot: () => rattle?.shake(), onBest: saveBest });
+    const world = new DinoWorld({ weapon, onShot: () => rattle?.(), onBest: saveBest });
     world.best = readBest();
     const painter = new DinoPainter(ctx, weapon);
     if (still) world.entrance = 1;
@@ -265,7 +237,6 @@ export function DinoRunner({ inline = false, className }: { inline?: boolean; cl
     return () => {
       cancelled = true;
       stopWatching();
-      rattle?.release();
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
       window.removeEventListener("keydown", onSpace);

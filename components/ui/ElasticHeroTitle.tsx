@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef, useCallback } from "react";
-import { gsap } from "gsap";
 import { observeAnimationActivity } from "@/lib/animationActivity";
 
 // ─── ElasticHeroTitle ─────────────────────────────────────────────────────────
@@ -27,8 +26,6 @@ interface ElasticHeroTitleProps {
 const TITLE_CHARS = "PRAJIT BALAJI".split("");
 const SURNAME_START = TITLE_CHARS.indexOf(" ") + 1;
 
-// The surname uses the orange of the site's buttons.
-const SURNAME_ORANGE = "#ff6a00";
 type Direction = "up" | "down" | "left" | "right";
 const DIRECTIONS: Direction[] = ["up", "down", "left", "right"];
 const isCompactViewport = () =>
@@ -62,11 +59,10 @@ export function ElasticHeroTitle({ className, style }: ElasticHeroTitleProps) {
 
     animatingRef.current.add(idx);
     activeDirsRef.current.add(dir);
-    const rect = container.getBoundingClientRect();
 
     // Travel distance — enough to fully leave the clipped slot
-    const vDist = rect.height + 6;
-    const hDist = rect.width + 6;
+    const vDist = container.offsetHeight + 6;
+    const hDist = container.offsetWidth + 6;
 
     let exitX = 0,
       exitY = 0,
@@ -97,43 +93,28 @@ export function ElasticHeroTitle({ className, style }: ElasticHeroTitleProps) {
     const gapDur = 0.1 + Math.random() * 0.1; // 100-200ms empty slot
     const entryDur = 1.2 + Math.random() * 0.6; // 1.2s - 1.8s
 
-    const tl = gsap.timeline({
-      onComplete: () => {
-        // Ensure perfect zero position
-        gsap.set(mainEl, { x: 0, y: 0 });
-        animatingRef.current.delete(idx);
-        activeDirsRef.current.delete(dir);
-        // Immediately replenish if we dropped below minimum (desktop only;
-        // phones run on their own slower timer — see scheduleNext)
-        if (scheduleNextRef.current && !isCompactViewport()) scheduleNextRef.current();
-      },
-    });
+    const total = exitDur + gapDur + entryDur;
+    const at = (x: number, y: number) => `translate3d(${x}px, ${y}px, 0)`;
 
-    // Phase 1 — Letter exits (slow start, accelerating)
-    tl.to(mainEl, {
-      x: exitX,
-      y: exitY,
-      duration: exitDur,
-      ease: "power2.in",
-    });
-
-    // Phase 2 — Brief empty gap, then position at entry start
-    tl.set(
-      mainEl,
-      {
-        x: entryFromX,
-        y: entryFromY,
-      },
-      `>+${gapDur}`
+    // One native animation: slow start out, a brief empty slot, then a fast start
+    // easing to an exact stop. The browser plays it off the main thread, so the
+    // letters keep gliding even while the page is busy.
+    const animation = mainEl.animate(
+      [
+        { transform: at(0, 0), easing: "cubic-bezier(0.55, 0.085, 0.68, 0.53)" },
+        { transform: at(exitX, exitY), offset: exitDur / total, easing: "step-end" },
+        { transform: at(entryFromX, entryFromY), offset: (exitDur + gapDur) / total, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" },
+        { transform: at(0, 0) },
+      ],
+      { duration: total * 1000 }
     );
-
-    // Phase 3 — Letter enters (fast start, smoothly decelerating to an exact stop)
-    tl.to(mainEl, {
-      x: 0,
-      y: 0,
-      duration: entryDur,
-      ease: "power2.out",
-    });
+    animation.onfinish = () => {
+      animatingRef.current.delete(idx);
+      activeDirsRef.current.delete(dir);
+      // Immediately replenish if we dropped below minimum (desktop only;
+      // phones run on their own slower timer — see scheduleNext)
+      if (scheduleNextRef.current && !isCompactViewport()) scheduleNextRef.current();
+    };
   }, []);
 
   // ── Scheduling loop ───────────────────────────────────────────────────────
@@ -246,7 +227,7 @@ export function ElasticHeroTitle({ className, style }: ElasticHeroTitleProps) {
     mountedRef.current = true;
 
     // Start the letter loop only once the intro curtain is fully gone, so the
-    // GSAP tweens never compete with the preloader / curtain-lift animation.
+    // letters never compete with the preloader / curtain-lift animation.
     const heading = headingRef.current;
     if (!heading) return;
     const cancelIntro = observeAnimationActivity(heading, (active) => {
@@ -263,13 +244,7 @@ export function ElasticHeroTitle({ className, style }: ElasticHeroTitleProps) {
       cancelIntro();
       mountedRef.current = false;
       if (loopRef.current) clearTimeout(loopRef.current);
-      // Clean up GSAP timelines on unmount (fixes hot-reloading issues)
-      mainRefs.current.forEach((el) => {
-        if (el) {
-          gsap.killTweensOf(el);
-          gsap.set(el, { clearProps: "transform" });
-        }
-      });
+      mainRefs.current.forEach((el) => el?.getAnimations().forEach((animation) => animation.cancel()));
     };
   }, [scheduleNext]);
 
@@ -310,10 +285,14 @@ export function ElasticHeroTitle({ className, style }: ElasticHeroTitleProps) {
               ref={(el) => {
                 mainRefs.current[i] = el;
               }}
+              // The surname is lettered in brushed gold. The padding widens the
+              // painted area, so the metal covers each glyph's overhang.
+              className={i >= SURNAME_START ? "gold-text" : undefined}
               style={{
                 display: "inline-block",
                 willChange: "transform",
-                color: i >= SURNAME_START ? SURNAME_ORANGE : undefined,
+                padding: "0.2em 0.12em",
+                margin: "-0.2em -0.12em",
               }}
             >
               {ch}

@@ -1,357 +1,139 @@
 "use client";
 import { EXPERTISE_DATA, type ExpertiseCategoryData } from "@/lib/portfolio";
 
-import React, { useState, useRef } from "react";
-import { motion, useInView } from "framer-motion";
-
-// ─── Data ────────────────────────────────────────────────────────────────────
-
-
-
-
-
+import React, { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useInView } from "framer-motion";
+import { ScrollReveal } from "@/components/ScrollReveal";
+import { useReveal } from "@/lib/useReveal";
 import { AbstractTechIcon, getTechSubtitle } from "./artwork/EngineeringIllustration";
 
-// The illustrations animate SVG attributes from JavaScript, which the section's
-// CSS pause can't stop. Away from the viewport, render their static version so
-// they cost nothing while the visitor is elsewhere on the page.
+// The illustrations come alive under the pointer and rest otherwise. Two dozen of
+// them moving at once repainted the whole section on every frame. The last one
+// visited stays alive until another takes over, so none ever snaps to a stop in
+// front of the visitor.
+let aliveIcon = "";
+const aliveListeners = new Set<() => void>();
+const setAliveIcon = (id: string) => {
+  aliveIcon = id;
+  aliveListeners.forEach((listener) => listener());
+};
+const subscribeAlive = (listener: () => void) => {
+  aliveListeners.add(listener);
+  return () => { aliveListeners.delete(listener); };
+};
+
 function LiveTechIcon({ skill, isActive }: { skill: string; isActive: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const near = useInView(ref, { margin: "120px 0px" });
+  const id = useId();
+  const alive = useSyncExternalStore(subscribeAlive, () => aliveIcon === id, () => false);
+  useEffect(() => {
+    if (isActive) setAliveIcon(id);
+  }, [isActive, id]);
+  const live = near && (alive || isActive);
   return (
-    <div ref={ref} className="h-full w-full">
-      <AbstractTechIcon skill={skill} isActive={isActive} animated={near} />
-    </div>
-  );
-}
-
-function SkillCell({ 
-  skill, 
-  isActive, 
-  onActivate, 
-  onDeactivate 
-}: { 
-  skill: string, 
-  isActive: boolean, 
-  onActivate: () => void, 
-  onDeactivate: () => void 
-}) {
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const handleMouseEnter = () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => {
-      onActivate();
-    }, 85); // Perceptual delay for luxury feel
-  };
-
-  const handleMouseLeave = () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    onDeactivate();
-  };
-
-  return (
-    <div 
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      className="relative border-r border-b border-[#3a2a1c]/15 min-h-[110px]"
-      style={{ perspective: 1000 }}
-    >
-       <motion.div
-         animate={{
-           y: isActive ? -6 : 0,
-           x: isActive ? -6 : 0,
-           backgroundColor: isActive ? "#fcfaf7" : "rgba(252, 250, 247, 0)",
-           borderColor: isActive ? "rgba(255, 138, 61, 0.4)" : "rgba(255, 138, 61, 0)",
-           boxShadow: isActive ? "-6px 6px 16px rgba(58, 42, 28, 0.06)" : "0px 0px 0px rgba(58, 42, 28, 0)",
-         }}
-         transition={{
-           type: "spring",
-           stiffness: 250,
-           damping: 35,
-           mass: 0.8,
-           backgroundColor: { duration: 0.4, ease: "easeOut" },
-           borderColor: { duration: 0.4, ease: "easeOut" },
-           boxShadow: { duration: 0.5, ease: "easeOut" },
-         }}
-         className="w-full h-full p-6 flex flex-col justify-between z-10 border bg-transparent"
-       >
-         <div className="flex justify-between items-start mb-4 relative z-20">
-           <motion.span 
-             animate={{ color: isActive ? "#ff8a3d" : "#1a1612" }}
-             transition={{ duration: 0.3, ease: "easeOut" }}
-             className="font-syne font-bold tracking-tight text-[15px]"
-           >
-             {skill}
-           </motion.span>
-           <motion.span 
-             animate={{ 
-               opacity: isActive ? 1 : 0, 
-               y: isActive ? 0 : 4,
-               color: isActive ? "rgba(255, 138, 61, 0.9)" : "rgba(58, 42, 28, 0.3)" 
-             }}
-             transition={{ duration: 0.3, ease: "easeOut" }}
-             className="text-[11px] font-mono"
-           >
-             &#8599;
-           </motion.span>
-         </div>
-         
-         <div className="flex items-center gap-2 relative z-20">
-           <motion.div 
-             animate={{ opacity: isActive ? 1 : 0, scale: isActive ? 1 : 0.5 }}
-             transition={{ duration: 0.3, ease: "easeOut" }}
-             className="w-1 h-1 rounded-full bg-[#ff8a3d]"
-           />
-           <motion.div 
-             animate={{ color: isActive ? "rgba(58, 42, 28, 0.7)" : "rgba(58, 42, 28, 0.4)" }}
-             transition={{ duration: 0.4, ease: "easeOut" }}
-             className="text-[10px] font-mono tracking-widest uppercase truncate"
-           >
-             {getTechSubtitle(skill)}
-           </motion.div>
-         </div>
-       </motion.div>
+    <div ref={ref} data-live={live} className="tech-icon h-full w-full">
+      <AbstractTechIcon skill={skill} isActive={isActive} animated={live} />
     </div>
   );
 }
 
 // ─── Creative Skill Cell ──────────────────────────────────────────────────────
 
-function CreativeSkillCell({ 
-  skill, 
-  index,
-  isActive, 
-  onActivate, 
-  onDeactivate 
-}: { 
-  skill: string, 
-  index: number,
-  isActive: boolean, 
-  onActivate: () => void, 
-  onDeactivate: () => void 
-}) {
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+// Hovering is all CSS: each changing surface is its own layer that fades or
+// slides, so nothing is laid out or repainted while it moves.
+const EASE = "ease-[cubic-bezier(0.16,1,0.3,1)]";
 
-  const handleMouseEnter = () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => {
-      onActivate();
-    }, 85);
-  };
-
-  const handleMouseLeave = () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    onDeactivate();
-  };
-  
-  const paddedIndex = String(index + 1).padStart(2, '0');
+function CreativeSkillCell({ skill, index }: { skill: string; index: number }) {
+  const [isActive, setActive] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   return (
-    <div 
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      className="relative min-h-[220px] md:min-h-[260px]"
-      style={{ perspective: 1000 }}
+    <div
+      onMouseEnter={() => {
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setActive(true), 85); // ignore a pointer just passing over
+      }}
+      onMouseLeave={() => {
+        clearTimeout(timer.current);
+        setActive(false);
+      }}
+      className="group/ccell relative min-h-[220px] md:min-h-[260px]"
     >
-       <motion.div
-         animate={{
-           backgroundColor: isActive ? "#fcfaf7" : "rgba(252, 250, 247, 0)",
-           borderColor: isActive ? "rgba(255, 138, 61, 0.4)" : "rgba(58, 42, 28, 0.15)",
-           boxShadow: isActive ? "0px 12px 40px rgba(58, 42, 28, 0.05)" : "0px 0px 0px rgba(58, 42, 28, 0)",
-           y: isActive ? -4 : 0,
-         }}
-         transition={{
-           backgroundColor: { duration: 0.6, ease: "easeOut" },
-           borderColor: { duration: 0.4, ease: "easeOut" },
-           boxShadow: { duration: 0.6, ease: "easeOut" },
-           y: { type: "spring", stiffness: 200, damping: 30 }
-         }}
-         className="w-full h-full p-8 md:p-10 flex flex-col justify-between z-10 bg-transparent overflow-hidden relative border border-[#3a2a1c]/15 group/ccell"
-       >
-         
-         {/* Live Animated Background & Logo */}
-         <div 
-           style={{ animation: `float-y-3 ${6 + (index % 3)}s ease-in-out infinite` }}
-           className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 w-[40%] h-[85%] pointer-events-none flex items-center justify-center group-hover/ccell:scale-105 transition-transform duration-500 ease-out"
-         >
-           {/* Pulsing Visual Effect Core (Optimized) */}
-           <div
-             style={{ animation: `pulse-scale ${8 + (index % 4)}s linear infinite` }}
-             className="absolute w-28 h-28 bg-[#ff8a3d] blur-2xl rounded-full"
-           />
-           
-           {/* Additional floating ring effect (Optimized) */}
-           <div
-             style={{ animation: `spin-slow-reverse ${20 + (index % 5)}s linear infinite` }}
-             className="absolute w-24 h-24 border border-[#ff8a3d]/10 rounded-full border-dashed"
-           />
+      <div className={`relative flex h-full w-full flex-col justify-between overflow-hidden border border-ink-line/15 p-8 transition-transform duration-700 ${EASE} group-hover/ccell:-translate-y-1.5 md:p-10`}>
+        {/* Polished surface and gold edge, faded in on hover */}
+        <div aria-hidden className={`absolute inset-0 border border-gold/50 bg-[#fcfaf7] opacity-0 transition-opacity duration-500 ${EASE} group-hover/ccell:opacity-100`} />
 
-           <div className="relative z-10 w-full h-full">
-             {/* Use the original isActive state so heavy internal animations only play on hover, keeping base effects light */}
-             <LiveTechIcon skill={skill} isActive={isActive} />
-           </div>
-         </div>
+        {/* Illustration over a soft gold glow */}
+        <div className={`pointer-events-none absolute right-4 top-1/2 flex h-[85%] w-[40%] -translate-y-1/2 items-center justify-center transition-[scale] duration-700 ${EASE} group-hover/ccell:scale-[1.06] md:right-8`}>
+          <div className="absolute h-48 w-48 shrink-0 rounded-full bg-[radial-gradient(circle,rgba(var(--gold-rgb),0.16)_0%,rgba(var(--gold-rgb),0.07)_42%,transparent_70%)]" />
+          <div className="absolute h-24 w-24 rounded-full border border-dashed border-gold-lo/10" />
+          <div className="relative z-10 h-full w-full">
+            <LiveTechIcon skill={skill} isActive={isActive} />
+          </div>
+        </div>
 
-         {/* Corner precision markers */}
-         <div className="absolute top-0 right-0 w-3 h-3 border-t border-r border-[#3a2a1c]/20 m-4" />
-         <div className="absolute bottom-0 right-0 w-3 h-3 border-b border-r border-[#3a2a1c]/20 m-4" />
-         <div className="absolute top-0 left-0 w-3 h-3 border-t border-l border-[#3a2a1c]/20 m-4" />
-         <div className="absolute bottom-0 left-0 w-3 h-3 border-b border-l border-[#3a2a1c]/20 m-4" />
+        {/* Corner precision markers */}
+        <div className="absolute right-0 top-0 m-4 h-3 w-3 border-r border-t border-ink-line/20" />
+        <div className="absolute bottom-0 right-0 m-4 h-3 w-3 border-b border-r border-ink-line/20" />
+        <div className="absolute left-0 top-0 m-4 h-3 w-3 border-l border-t border-ink-line/20" />
+        <div className="absolute bottom-0 left-0 m-4 h-3 w-3 border-b border-l border-ink-line/20" />
 
-         {/* Top Section */}
-         <div className="flex justify-between items-start relative z-20 w-[55%]">
-           <div>
-             <motion.div 
-               animate={{ color: isActive ? "#ff8a3d" : "#1a1612" }}
-               transition={{ duration: 0.5, ease: "easeOut" }}
-               className="font-syne font-bold tracking-tight text-[18px] md:text-[22px] mb-3"
-             >
-               {skill}
-             </motion.div>
-             <motion.div 
-               animate={{ color: isActive ? "rgba(58, 42, 28, 0.7)" : "rgba(58, 42, 28, 0.4)" }}
-               transition={{ duration: 0.5, ease: "easeOut" }}
-               className="text-[9px] md:text-[11px] font-mono tracking-widest uppercase"
-             >
-               {getTechSubtitle(skill)}
-             </motion.div>
-           </div>
-         </div>
-         
-         {/* Bottom Section */}
-         <div className="flex items-center gap-4 relative z-20 mt-20 w-[95%]">
-           <div className="text-[11px] font-mono text-[#ff8a3d] font-bold">
-             {paddedIndex}
-           </div>
-           <div className="flex-1 h-[1px] bg-[#3a2a1c]/10 relative">
-             <motion.div 
-               className="absolute top-0 left-0 h-full bg-[#ff8a3d]/40"
-               initial={{ width: "0%" }}
-               animate={{ width: isActive ? "100%" : "0%" }}
-               transition={{ duration: 0.8, ease: "easeInOut" }}
-             />
-             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-[#f2ece1] border border-[#3a2a1c]/20 rounded-full" />
-           </div>
-           <div className="text-[14px] font-mono text-[#3a2a1c]/30">
-             <motion.span 
-               animate={{ color: isActive ? "rgba(255, 138, 61, 0.8)" : "rgba(58, 42, 28, 0.3)" }}
-               transition={{ duration: 0.4, ease: "easeOut" }}
-             >
-               &#8599;
-             </motion.span>
-           </div>
-         </div>
-         
-       </motion.div>
+        <div className="relative z-20 w-[55%]">
+          <div className="mb-3 font-syne text-[18px] font-bold tracking-tight text-ink transition-colors duration-300 group-hover/ccell:text-gold-ink md:text-[22px]">
+            {skill}
+          </div>
+          <div className="font-mono text-[9px] uppercase tracking-widest text-ink-soft/40 transition-colors duration-300 group-hover/ccell:text-ink-soft/70 md:text-[11px]">
+            {getTechSubtitle(skill)}
+          </div>
+        </div>
+
+        <div className="relative z-20 mt-20 flex w-[95%] items-center gap-4">
+          <div className="font-mono text-[11px] font-bold text-gold-ink">{String(index + 1).padStart(2, "0")}</div>
+          <div className="relative h-px flex-1 bg-ink-line/10">
+            <div className={`absolute inset-0 origin-left scale-x-0 bg-gold/60 transition-[scale] duration-700 ${EASE} group-hover/ccell:scale-x-100`} />
+            <div className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-ink-line/20 bg-marble" />
+          </div>
+          <div className={`font-mono text-[14px] text-ink-soft/30 transition-[translate,color] duration-500 ${EASE} group-hover/ccell:-translate-y-0.5 group-hover/ccell:translate-x-0.5 group-hover/ccell:text-gold-ink`}>
+            &#8599;
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
-
 // ─── Expertise Row ────────────────────────────────────────────────────────────
 
-function ExpertiseRow({ category, index }: { category: ExpertiseCategoryData, index: number }) {
-  const paddedIndex = String(index + 1).padStart(2, '0');
-  const isPremiumLayout = true;
-  const [activeSkill, setActiveSkill] = useState<string | null>(null);
-  if (isPremiumLayout) {
-    return (
-      <motion.div 
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-10%" }}
-        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        className="flex flex-col border-t border-[#3a2a1c]/15 group relative py-16 md:py-24"
-      >
-        {/* Top Header Row for Premium Section */}
-        <div className="flex flex-col md:flex-row w-full mb-16 md:mb-24">
-          <div className="w-full md:w-[30%] flex flex-col justify-start md:pr-12 relative z-10 mb-8 md:mb-0">
-             <div className="flex items-center gap-3">
-               <span className="font-mono text-[13px] text-[#ff8a3d] font-bold">{paddedIndex}</span>
-               <span className="text-[#3a2a1c] font-bold text-[12px] tracking-[0.2em] uppercase font-mono">/ {category.title}</span>
-               {/* Tiny circle indicator from reference */}
-               <div className="w-6 h-6 border border-[#ff8a3d]/30 rounded-full flex items-center justify-center ml-2">
-                 <div className="w-1.5 h-1.5 bg-[#ff8a3d] rounded-full" />
-               </div>
-             </div>
-          </div>
-          
-          <div className="w-full md:w-[70%] md:pl-12 md:border-l border-[#3a2a1c]/15 relative z-10 flex flex-col justify-center">
-            <h3 className="font-syne font-bold text-3xl md:text-5xl text-[#1a1612] mb-4 tracking-tight">
-              {category.title}
-            </h3>
-            <p className="font-sans text-base md:text-lg text-[#3a2a1c]/70 max-w-3xl leading-relaxed">
-              {category.description}
-            </p>
-          </div>
-        </div>
-
-        {/* Spacious Full-width Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-12 w-full z-10">
-           {category.skills.map((skill, idx) => (
-             <CreativeSkillCell 
-               key={skill} 
-               index={idx}
-               skill={skill} 
-               isActive={activeSkill === skill}
-               onActivate={() => setActiveSkill(skill)}
-               onDeactivate={() => setActiveSkill((prev) => prev === skill ? null : prev)}
-             />
-           ))}
-        </div>
-      </motion.div>
-    );
-  }
-
+function ExpertiseRow({ category, index }: { category: ExpertiseCategoryData; index: number }) {
+  const gridRef = useReveal<HTMLDivElement>();
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-10%" }}
-      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-      className="flex flex-col md:flex-row border-t border-[#3a2a1c]/15 group relative"
-    >
-      {/* Left Column */}
-      <div className="w-full md:w-[30%] py-8 md:py-12 md:pr-12 flex flex-col justify-between border-b md:border-b-0 md:border-r border-[#3a2a1c]/15 relative z-10">
-        <div>
-           <div className="flex items-baseline gap-3 mb-2">
-             <span className="font-mono text-[13px] text-[#ff8a3d] font-bold">{paddedIndex}</span>
-             <span className="text-[#3a2a1c] font-bold text-[12px] tracking-[0.2em] uppercase font-mono">/ {category.title}</span>
-           </div>
-        </div>
-        
-        <div className="mt-12 md:mt-auto">
-          <div className="text-[9px] uppercase font-mono tracking-[0.25em] text-[#ff8a3d] mb-2">SOURCE</div>
-          <div className="text-[10px] text-[#3a2a1c]/60 leading-relaxed font-mono uppercase tracking-[0.15em] max-w-[90%]">
-             Validated in production environments & engineering modules.
+    <div className="relative flex flex-col border-t border-ink-line/15 py-16 md:py-24">
+      {/* Top Header Row */}
+      <ScrollReveal className="mb-16 flex w-full flex-col md:mb-24 md:flex-row">
+        <div className="relative z-10 mb-8 flex w-full flex-col justify-start md:mb-0 md:w-[30%] md:pr-12">
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-[13px] font-bold text-gold-ink">{String(index + 1).padStart(2, "0")}</span>
+            <span className="font-mono text-[12px] font-bold uppercase tracking-[0.2em] text-ink-line">/ {category.title}</span>
+            {/* Tiny circle indicator from reference */}
+            <div className="ml-2 flex h-6 w-6 items-center justify-center rounded-full border border-gold-lo/30">
+              <div className="h-1.5 w-1.5 rounded-full bg-gold" />
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Right Column */}
-      <div className="w-full md:w-[70%] py-8 md:py-12 md:pl-12 flex flex-col relative z-10">
-        <h3 className="font-syne font-bold text-2xl md:text-3xl lg:text-4xl text-[#1a1612] mb-4 tracking-tight">
-          {category.title}
-        </h3>
-        <p className="font-sans text-sm md:text-base text-[#3a2a1c]/70 mb-12 max-w-2xl leading-relaxed">
-          {category.description}
-        </p>
-
-        {/* Skill Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0 border-t border-l border-[#3a2a1c]/15 bg-[#3a2a1c]/[0.01]">
-           {category.skills.map((skill) => (
-             <SkillCell 
-               key={skill} 
-               skill={skill} 
-               isActive={activeSkill === skill}
-               onActivate={() => setActiveSkill(skill)}
-               onDeactivate={() => setActiveSkill((prev) => prev === skill ? null : prev)}
-             />
-           ))}
+        <div className="relative z-10 flex w-full flex-col justify-center border-ink-line/15 md:w-[70%] md:border-l md:pl-12">
+          <h3 className="mb-4 font-syne text-3xl font-bold tracking-tight text-ink md:text-5xl">{category.title}</h3>
+          <p className="max-w-3xl font-sans text-base leading-relaxed text-ink-line/70 md:text-lg">{category.description}</p>
         </div>
+      </ScrollReveal>
+
+      {/* Full-width grid; its cells arrive one after another */}
+      <div ref={gridRef} className="reveal-group z-10 grid w-full grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-12">
+        {category.skills.map((skill, i) => <CreativeSkillCell key={skill} index={i} skill={skill} />)}
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -380,91 +162,45 @@ const expertiseStyles = `
     0%, 100% { transform: translateX(-1px); }
     50% { transform: translateX(1px); }
   }
-  @keyframes pulse-scale {
-    0%, 100% { transform: scale(0.9); opacity: 0.05; }
-    50% { transform: scale(1.1); opacity: 0.15; }
-  }
   @keyframes pulse-opacity-fast {
     0%, 100% { opacity: 0.2; }
     50% { opacity: 1; }
   }
-  
-  .anim-pulse-op-fast {
-    animation: pulse-opacity-fast 3s ease-in-out infinite;
-  }
-  
-  /* Pause ALL animations when the section is out of view */
-  .expertise-paused *, .expertise-paused {
-    animation-play-state: paused !important;
-  }
+  .anim-pulse-op-fast { animation: pulse-opacity-fast 3s ease-in-out infinite; }
+
+  /* Illustrations rest until they are pointed at */
+  .tech-icon:not([data-live="true"]) * { animation-play-state: paused !important; }
   @media (prefers-reduced-motion: reduce) {
-    .expertise-paused *, .expertise-paused {
-      animation: none !important;
-      transform: none !important;
-    }
+    .tech-icon * { animation: none !important; }
   }
 `;
 
 export function Expertise() {
-  const sectionRef = useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-    
-    // Fallback if IntersectionObserver is not available
-    if (typeof IntersectionObserver === 'undefined') return;
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        el.classList.remove('expertise-paused');
-      } else {
-        el.classList.add('expertise-paused');
-      }
-    }, { rootMargin: "200px" });
-    
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
   return (
-    <section id="stack" ref={sectionRef} className="relative w-full bg-[#f2ece1] px-6 md:px-12 py-24 md:py-32 overflow-hidden selection:bg-[#ff8a3d]/30">
+    <section id="stack" className="relative w-full px-6 md:px-12 py-24 md:py-32 overflow-hidden selection:bg-gold/30">
       <style>{expertiseStyles}</style>
       <div className="max-w-7xl mx-auto w-full">
         
         {/* Title */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="flex items-center gap-4 mb-12"
-        >
-           <span className="font-researcher text-[#ff8a3d] text-lg font-bold tracking-[0.2em]">04</span>
-           <h2 className="font-syne font-black text-3xl md:text-5xl text-[#1a1612] uppercase tracking-tighter">
-             <span className="text-[0.7em]"><span className="text-[1.25em]">M</span>Y</span> <span className="text-[#ff8a3d]"><span className="text-[1.25em]">E</span>XPERTISE</span>
+        <ScrollReveal className="flex items-center gap-4 mb-12">
+           <span className="font-researcher text-gold-ink text-lg font-bold tracking-[0.2em]">04</span>
+           <h2 className="font-syne font-black text-3xl md:text-5xl text-ink uppercase tracking-tighter">
+             <span className="text-[0.7em]"><span className="text-[1.25em]">M</span>Y</span> <span className="gold-text"><span className="text-[1.25em]">E</span>XPERTISE</span>
            </h2>
-        </motion.div>
+        </ScrollReveal>
 
         {/* Spec-sheet Header Strip */}
-        <motion.div 
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8, delay: 0.2 }}
-          className="flex flex-col md:flex-row justify-between items-start md:items-center border-t border-b border-[#3a2a1c]/20 py-4 mb-12 text-[10px] md:text-[11px] font-mono uppercase tracking-[0.25em] text-[#3a2a1c]/60"
+        <ScrollReveal
+          delay={150}
+          className="flex flex-col md:flex-row justify-between items-start md:items-center border-t border-b border-ink-line/20 py-4 mb-12 text-[10px] md:text-[11px] font-mono uppercase tracking-[0.25em] text-ink-line/60"
         >
           <div className="mb-2 md:mb-0">[ SPEC SHEET // 2026 ]</div>
           <div className="hidden md:block text-center flex-1">Applied Expertise & Production Stack</div>
           <div className="flex items-center gap-3">
-            <motion.div 
-              animate={{ opacity: [1, 0.3, 1] }} 
-              transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-              className="w-1.5 h-1.5 bg-[#ff8a3d]" 
-            /> 
-            <span className="text-[#1a1612] font-bold">VERIFIED STACK</span>
+            <div className="h-1.5 w-1.5 animate-pulse bg-gold" />
+            <span className="text-ink font-bold">VERIFIED STACK</span>
           </div>
-        </motion.div>
+        </ScrollReveal>
 
         {/* Stacked Rows */}
         <div className="flex flex-col">
@@ -472,7 +208,7 @@ export function Expertise() {
             <ExpertiseRow key={cat.title} category={cat} index={i} />
           ))}
           {/* Final closing border */}
-          <div className="border-t border-[#3a2a1c]/15 w-full" />
+          <div className="border-t border-ink-line/15 w-full" />
         </div>
 
       </div>

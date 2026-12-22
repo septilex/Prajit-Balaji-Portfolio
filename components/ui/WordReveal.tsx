@@ -1,12 +1,11 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
+import { useReveal } from "@/lib/useReveal";
 
 // ─── WordReveal ───────────────────────────────────────────────────────────────
-// Staggers a heading in word-by-word: each word rises, sharpens from a blur,
-// and fades in as the heading enters the viewport. One-shot (viewport once),
-// transform/opacity/filter only — no layout thrash.
+// Staggers a heading in word by word: each word rises from behind the baseline
+// as the heading enters the viewport, once. CSS transforms only.
 
 interface WordRevealProps {
   text: string;
@@ -20,7 +19,7 @@ export function WordReveal({
   text,
   accentText,
   className = "",
-  accentClassName = "text-[#ff8a3d]",
+  accentClassName = "gold-text",
 }: WordRevealProps) {
   const words = [
     ...text.split(" ").filter(Boolean).map((w) => ({ w, accent: false })),
@@ -29,10 +28,11 @@ export function WordReveal({
       : []),
   ];
 
+  const ref = useReveal<HTMLHeadingElement>();
   const cleanedClassName = className.replace(/\bfont-display\b/g, "").trim();
 
   return (
-    <h2 className={`${cleanedClassName} font-syne uppercase`}>
+    <h2 ref={ref} className={`${cleanedClassName} font-syne uppercase`}>
       {words.map((item, i) => {
         const upperWord = item.w.toUpperCase();
         const first = upperWord.charAt(0);
@@ -40,19 +40,12 @@ export function WordReveal({
         
         return (
           <React.Fragment key={i}>
-            <motion.span
-              className={`inline-block ${item.accent ? accentClassName : "text-[0.7em]"}`}
-              initial={{ opacity: 0, y: "0.4em" }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-80px" }}
-              transition={{
-                duration: 0.5,
-                ease: [0.16, 1, 0.3, 1],
-                delay: i * 0.05,
-              }}
-            >
-              <span className="text-[1.25em]">{first}</span>{rest}
-            </motion.span>
+            {/* The slot clips the travel; its padding keeps tall glyphs whole. */}
+            <span className={`-my-[0.15em] -mx-[0.06em] inline-block overflow-hidden px-[0.06em] py-[0.15em] align-bottom ${item.accent ? "" : "text-[0.7em]"}`}>
+              <span className={`line-rise inline-block ${item.accent ? accentClassName : ""}`} style={{ "--i": i * 0.6 } as React.CSSProperties}>
+                <span className="text-[1.25em]">{first}</span>{rest}
+              </span>
+            </span>
             {i < words.length - 1 ? " " : null}
           </React.Fragment>
         );

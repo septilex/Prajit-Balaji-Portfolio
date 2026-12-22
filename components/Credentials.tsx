@@ -53,12 +53,12 @@ const TickerItem = memo(function TickerItem({
     >
       {/* Active Indicator Dot */}
       <div className={`relative flex items-center justify-center h-2 w-2 transition-opacity duration-300 ${isActive ? "opacity-100" : "opacity-0"}`}>
-        <div className="h-full w-full rounded-full bg-[#ff8a3d] shadow-[0_0_12px_rgba(255,138,61,0.6)]"></div>
-        {isActive && <div className="absolute inset-0 rounded-full border border-[#ff8a3d]/40 animate-ping"></div>}
+        <div className="h-full w-full rounded-full bg-gold shadow-[0_0_12px_rgba(var(--gold-rgb),0.6)]"></div>
+        {isActive && <div className="absolute inset-0 rounded-full border border-gold-lo/40 animate-ping"></div>}
       </div>
 
       <span className={`font-syne uppercase text-2xl md:text-3xl font-semibold tracking-tight transition-colors duration-300 flex items-center ${
-        isActive ? "text-[#110e0c]" : "text-[#8c7d6e]"
+        isActive ? "text-[#101418]" : "text-[#74787d]"
       }`}>
         <SplitCaps text={cred.tickerLabel} />
       </span>
@@ -104,12 +104,12 @@ const CredentialPanel = memo(function CredentialPanel({
       {/* Right: Details (50%) */}
       <div className="flex flex-col space-y-6">
         <div className="space-y-3">
-          <div className="flex items-center gap-2 text-[10px] md:text-xs font-bold tracking-[0.2em] uppercase text-[#ff8a3d] font-researcher">
+          <div className="flex items-center gap-2 text-[10px] md:text-xs font-bold tracking-[0.2em] uppercase text-gold-ink font-researcher">
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>VERIFIED • {cred.date.split(" ").pop()}</span>
           </div>
 
-          <h3 className="font-syne uppercase text-3xl sm:text-4xl md:text-5xl font-bold leading-[1.05] tracking-tight text-[#110e0c] flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h3 className="font-syne uppercase text-3xl sm:text-4xl md:text-5xl font-bold leading-[1.05] tracking-tight text-[#101418] flex flex-wrap items-baseline gap-x-3 gap-y-1">
             {cred.title.split(" ").map((w, i) => (
               <span key={i} className="inline-block">
                 <span className="text-[1.25em] leading-none">{w.charAt(0)}</span>
@@ -118,23 +118,23 @@ const CredentialPanel = memo(function CredentialPanel({
             ))}
           </h3>
 
-          <p className="font-syne text-lg md:text-xl font-medium text-[#8c7d6e]">
-            Issued by <span className="text-[#110e0c]">{cred.issuer}</span>
+          <p className="font-syne text-lg md:text-xl font-medium text-[#74787d]">
+            Issued by <span className="text-[#101418]">{cred.issuer}</span>
           </p>
         </div>
 
-        <div className="w-16 h-[2px] bg-gradient-to-r from-[#ff8a3d] to-transparent opacity-40"></div>
+        <div className="w-16 h-[2px] bg-gradient-to-r from-gold to-transparent opacity-40"></div>
 
         <div className="space-y-6">
-          <p className="font-syne text-base md:text-lg leading-[1.6] text-[#6b6054] font-normal">
+          <p className="font-syne text-base md:text-lg leading-[1.6] text-[#565a5f] font-normal">
             {cred.description}
           </p>
 
           <div className="space-y-3 pt-2">
-            <h4 className="text-[11px] font-bold tracking-[0.15em] uppercase text-[#8c7d6e] font-researcher">Skills Validated</h4>
+            <h4 className="text-[11px] font-bold tracking-[0.15em] uppercase text-[#74787d] font-researcher">Skills Validated</h4>
             <div className="flex flex-wrap gap-2">
               {cred.skills.map(skill => (
-                <span key={skill} className="px-3 py-1.5 rounded-lg border border-[#e6e0d8] bg-white text-xs md:text-sm text-[#110e0c] shadow-sm transition-colors duration-300 hover:border-[#ff8a3d]/40 hover:text-[#ff8a3d]">
+                <span key={skill} className="px-3 py-1.5 rounded-lg border border-[#dcdad5] bg-white text-xs md:text-sm text-[#101418] shadow-sm transition-colors duration-300 hover:border-gold-lo/40 hover:text-gold-ink">
                   <span className="font-syne uppercase font-bold tracking-wider flex items-baseline gap-x-1">
                     <SplitCaps text={skill} gap="mr-1" />
                   </span>
@@ -150,7 +150,7 @@ const CredentialPanel = memo(function CredentialPanel({
               href={cred.verifyUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group relative inline-flex items-center gap-2 px-6 py-3 md:px-8 md:py-4 rounded-full bg-[#ff8a3d] text-white font-bold text-sm tracking-wide transition-[background-color,transform] duration-300 hover:bg-[#e8742c] hover:scale-105 overflow-hidden"
+              className="group relative inline-flex items-center gap-2 px-6 py-3 md:px-8 md:py-4 rounded-full gold-metal font-bold text-sm tracking-wide transition-[background-color,transform] duration-300 hover:brightness-110 hover:scale-105 overflow-hidden"
             >
               <span className="relative z-10 flex items-center gap-2">
                 Verify Credential
@@ -199,27 +199,27 @@ export function Credentials() {
   return (
     <section ref={sectionRef} id="credentials" className="relative mx-auto w-full pt-16 pb-20 md:pt-20 md:pb-24 z-10 block min-h-[90vh]">
       {/* Background soft glow (radial gradient instead of a large CSS blur) */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-[radial-gradient(circle,rgba(255,138,61,0.035)_0%,transparent_70%)] pointer-events-none"></div>
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-[radial-gradient(circle,rgba(var(--gold-rgb),0.035)_0%,transparent_70%)] pointer-events-none"></div>
 
       <div className="mx-auto max-w-[1600px] px-6 md:px-12 relative z-10 w-full">
-        <div className="mb-6 flex items-center gap-4 text-[10px] uppercase tracking-[0.3em] text-[#8c7d6e] font-researcher">
+        <div className="mb-6 flex items-center gap-4 text-[10px] uppercase tracking-[0.3em] text-[#74787d] font-researcher">
           <span>07</span>
-          <span className="h-px w-12 bg-[#ff8a3d]/40"></span>
-          <span className="text-[#ff8a3d] font-black text-[13px] md:text-[15px] tracking-[0.4em]">Credentials</span>
+          <span className="h-px w-12 bg-gold/40"></span>
+          <span className="text-gold-ink font-black text-[13px] md:text-[15px] tracking-[0.4em]">Credentials</span>
         </div>
 
-        <h2 className="font-syne uppercase max-w-5xl text-[clamp(1.5rem,3.5vw,4rem)] font-black leading-[0.9] tracking-[-0.03em] mb-8 md:mb-12 text-[#110e0c]">
-          <span className="text-[0.7em]"><span className="text-[1.25em]">V</span>ERIFIED</span> <span className="text-[#ff8a3d]"><span className="text-[1.25em]">E</span>XPERTISE.</span>
+        <h2 className="font-syne uppercase max-w-5xl text-[clamp(1.5rem,3.5vw,4rem)] font-black leading-[0.9] tracking-[-0.03em] mb-8 md:mb-12 text-[#101418]">
+          <span className="text-[0.7em]"><span className="text-[1.25em]">V</span>ERIFIED</span> <span className="gold-text"><span className="text-[1.25em]">E</span>XPERTISE.</span>
         </h2>
       </div>
 
       {/* Ticker Tape Menu */}
       <div className="relative z-[100] w-full pb-4 pt-2">
         {/* No backdrop-filter here: it would be recomputed every frame under the moving marquee */}
-        <div className="group/ticker relative w-full border-y border-[#110e0c]/5 bg-[#f2ece1]/80 shadow-[0_4px_30px_rgba(0,0,0,0.02)] overflow-hidden">
+        <div className="group/ticker relative w-full border-y border-[#101418]/5 bg-marble/80 shadow-[0_4px_30px_rgba(0,0,0,0.02)] overflow-hidden">
           {/* Edge Fade Masks */}
-          <div className="absolute inset-y-0 left-0 w-24 md:w-32 bg-gradient-to-r from-[#f2ece1] via-[#f2ece1]/50 to-transparent z-20 pointer-events-none"></div>
-          <div className="absolute inset-y-0 right-0 w-24 md:w-32 bg-gradient-to-l from-[#f2ece1] via-[#f2ece1]/50 to-transparent z-20 pointer-events-none"></div>
+          <div className="absolute inset-y-0 left-0 w-24 md:w-32 bg-gradient-to-r from-marble via-marble/50 to-transparent z-20 pointer-events-none"></div>
+          <div className="absolute inset-y-0 right-0 w-24 md:w-32 bg-gradient-to-l from-marble via-marble/50 to-transparent z-20 pointer-events-none"></div>
 
           <div
             className="flex w-max py-5 md:py-6 pr-16 gap-12 md:gap-16 items-center animate-marquee group-hover/ticker:[animation-play-state:paused] will-change-transform"

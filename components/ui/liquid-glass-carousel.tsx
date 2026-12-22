@@ -1545,13 +1545,13 @@ export function LiquidGlassCarousel({
       >
         {/* LEFT: Title + Tech Stack - shifted left for breathing room */}
         <div className="flex-1 flex flex-col items-end text-right pr-8 sm:pr-12 md:pr-16 lg:pr-24 max-w-[600px] pointer-events-auto">
-          <div className="flex items-center justify-end gap-3 text-[#ff8a3d] font-researcher text-[9px] md:text-[10px] uppercase tracking-[0.3em] font-black mb-2 md:mb-3">
+          <div className="flex items-center justify-end gap-3 text-gold-ink font-researcher text-[9px] md:text-[10px] uppercase tracking-[0.3em] font-black mb-2 md:mb-3">
               {current?.cat}
           </div>
           <div className="w-full flex justify-end">
             <Magnetic strength={0.2}>
               <TiltCard maxTilt={15} className="inline-block cursor-pointer">
-                <h3 className="font-montserrat text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black leading-[0.95] tracking-tight text-black drop-shadow-sm break-words transition-colors duration-300 hover:text-[#ff8a3d] text-right">
+                <h3 className="font-montserrat text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black leading-[0.95] tracking-tight text-black drop-shadow-sm break-words transition-colors duration-300 hover:text-gold-ink text-right">
                   {current?.title}
                 </h3>
               </TiltCard>
@@ -1588,9 +1588,9 @@ export function LiquidGlassCarousel({
                     mode="rotate"
                     blur="soft"
                     glowScale={1.1}
-                    colors={["#ff8a3d", "#3a322b", "#ffaf7a"]}
+                    colors={["var(--gold)", "#2b3036", "#f3cd75"]}
                     variant="unstyled"
-                    className="flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full bg-black/90 backdrop-blur-md text-[#f2ece1] transition-all duration-300 hover:scale-110 hover:bg-[#ff8a3d] hover:text-black border border-white/5 outline-none"
+                    className="flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full bg-black/90 backdrop-blur-md text-marble transition-all duration-300 hover:scale-110 hover:bg-gold hover:text-black border border-white/5 outline-none"
                   >
                     <a
                       href={current.github}
@@ -1610,9 +1610,9 @@ export function LiquidGlassCarousel({
                     mode="rotate"
                     blur="soft"
                     glowScale={1.1}
-                    colors={["#ff8a3d", "#3a322b", "#ffaf7a"]}
+                    colors={["var(--gold)", "#2b3036", "#f3cd75"]}
                     variant="unstyled"
-                    className="flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full bg-black/90 backdrop-blur-md text-[#f2ece1] transition-all duration-300 hover:scale-110 hover:bg-[#ff8a3d] hover:text-black border border-white/5 outline-none"
+                    className="flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full bg-black/90 backdrop-blur-md text-marble transition-all duration-300 hover:scale-110 hover:bg-gold hover:text-black border border-white/5 outline-none"
                   >
                     <a
                       href={current.link}
@@ -1638,19 +1638,19 @@ export function LiquidGlassCarousel({
       >
         <Magnetic strength={0.25}>
           <TiltCard maxTilt={18} className="pointer-events-auto mb-1 cursor-pointer inline-block">
-            <span className="inline-block font-researcher text-[12px] md:text-[14px] font-black uppercase tracking-[0.2em] text-[#1a1612] [-webkit-text-stroke:0.5px_#1a1612] transition-colors duration-300 hover:text-[#ff8a3d] hover:[-webkit-text-stroke:0.5px_#ff8a3d]">
+            <span className="inline-block font-researcher text-[12px] md:text-[14px] font-black uppercase tracking-[0.2em] text-ink [-webkit-text-stroke:0.5px_#14181c] transition-colors duration-300 hover:text-gold-ink hover:[-webkit-text-stroke:0.5px_#d09d4b]">
               {current?.title}
             </span>
           </TiltCard>
         </Magnetic>
-        <span className="text-[13px] font-medium tabular-nums tracking-[-0.02em] text-[#a89c8d] sm:text-[15px]">
+        <span className="text-[13px] font-medium tabular-nums tracking-[-0.02em] text-steel sm:text-[15px]">
           {pad(active + 1)}/{pad(items.length)}
         </span>
       </div>
 
       <div
         ref={cursorRef}
-        className="pointer-events-none absolute left-0 top-0 z-20 text-[11px] font-researcher uppercase tracking-[0.2em] font-bold text-[#ff8a3d]"
+        className="pointer-events-none absolute left-0 top-0 z-20 text-[11px] font-researcher uppercase tracking-[0.2em] font-bold text-gold-ink"
       >
         View
       </div>
@@ -1659,7 +1659,7 @@ export function LiquidGlassCarousel({
         type="button"
         onClick={() => engineRef.current?.closeFocus()}
         aria-label="Close focused project"
-        className="absolute right-[4%] top-[4.5%] z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/40 backdrop-blur-md text-[#f2ece1] transition-all duration-300 hover:bg-[#ff8a3d] hover:text-black border border-white/10"
+        className="absolute right-[4%] top-[4.5%] z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/40 backdrop-blur-md text-marble transition-all duration-300 hover:bg-gold hover:text-black border border-white/10"
         style={{
           opacity: focused ? 1 : 0,
           pointerEvents: focused ? "auto" : "none",

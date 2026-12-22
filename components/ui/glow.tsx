@@ -96,10 +96,9 @@ function GlowEffectLayer({
               "--glow-scale": scale,
             } as React.CSSProperties
           }
-          className={cn(
-            "absolute left-1/2 top-1/2 aspect-square w-[115%] -translate-x-1/2 -translate-y-1/2 glow-spin",
-            blurClass(blur)
-          )}
+          // No blur filter: the mask above already softens the edge, and a blur on a
+          // spinning layer is recomputed on every frame.
+          className="absolute left-1/2 top-1/2 aspect-square w-[115%] -translate-x-1/2 -translate-y-1/2 glow-spin"
         />
       </div>
     );

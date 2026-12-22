@@ -115,8 +115,9 @@ function DelayedSnapControls({ children }: { children: React.ReactNode }) {
     };
   }, [gl, size]);
 
-  useFrame((state, delta) => {
+  useFrame((state, frameDelta) => {
     if (!groupRef.current) return;
+    const delta = Math.min(frameDelta, 0.05); // no lurch after a pause
     const lerpFactor = isDragging.current ? 25 : 3;
     groupRef.current.rotation.x = THREE.MathUtils.lerp(groupRef.current.rotation.x, targetRotation.current.x, delta * lerpFactor);
     groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, targetRotation.current.y, delta * lerpFactor);
@@ -269,8 +270,9 @@ function InstancedCubes({ cubes, onHover, onHoverOut, isInView = true }: {
     entranceProgressIndex.current = 0;
   }, [cubes, activeLevels, isInView, count, currentZ, currentColorArray, emissiveArray]);
 
-  useFrame((state, delta) => {
+  useFrame((state, frameDelta) => {
     if (!meshRef.current || count === 0 || !isInView) return;
+    const delta = Math.min(frameDelta, 0.05);
     const speed = 5;
     const time = state.clock.elapsedTime;
     const now = performance.now();
@@ -406,8 +408,6 @@ function InstancedCubes({ cubes, onHover, onHoverOut, isInView = true }: {
     <instancedMesh
       ref={meshRef}
       args={[undefined, undefined, count]}
-      castShadow
-      receiveShadow
       onPointerMove={(e) => {
         e.stopPropagation();
         if (e.instanceId !== undefined) {
@@ -434,6 +434,34 @@ function InstancedCubes({ cubes, onHover, onHoverOut, isInView = true }: {
   );
 }
 
+/** Draws at an even 60fps or so, only while the graph is on screen. On a 144Hz
+ *  display the scene used to be redrawn 144 times a second, starving the page. */
+function FramePacer({ running, ready, onReady }: { running: boolean; ready: boolean; onReady: () => void }) {
+  const { gl, scene, camera, invalidate } = useThree();
+  // Shaders compile in the background before the first frame is drawn; left to the
+  // first frame they froze the page for most of a second.
+  React.useEffect(() => {
+    let cancelled = false;
+    gl.compileAsync(scene, camera).catch(() => {}).then(() => { if (!cancelled) onReady(); });
+    return () => { cancelled = true; };
+  }, [gl, scene, camera, onReady]);
+  React.useEffect(() => {
+    if (!ready) return;
+    invalidate();
+    if (!running) return;
+    let raf = 0, last = 0;
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (now - last < 12) return;
+      last = now;
+      invalidate();
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [running, ready, invalidate]);
+  return null;
+}
+
 export default function GithubGraph3D({ 
   data, 
   year = "2026", 
@@ -450,6 +478,8 @@ export default function GithubGraph3D({
   isInView?: boolean
 }) {
   const tooltipRef = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const markReady = React.useCallback(() => setReady(true), []);
   
   const handleHover = React.useCallback((text: string) => {
     if (tooltipRef.current) {
@@ -545,21 +575,15 @@ export default function GithubGraph3D({
     >
       <div 
         ref={tooltipRef} 
-        className="absolute top-0 left-0 z-50 pointer-events-none px-4 py-2 bg-neutral-900/90 text-white text-[13px] font-syne font-medium tracking-wide rounded-xl shadow-xl opacity-0 transition-opacity duration-150 whitespace-nowrap backdrop-blur-md border border-white/10"
+        className="absolute top-0 left-0 z-50 pointer-events-none px-4 py-2 bg-neutral-900/90 text-white text-[13px] font-syne font-medium tracking-wide rounded-xl shadow-xl opacity-0 transition-opacity duration-150 whitespace-nowrap border border-white/10"
         style={{ transform: 'translate3d(0,0,0)', willChange: 'transform, opacity' }}
       ></div>
-      <Canvas frameloop={isInView ? 'always' : 'never'} dpr={[1, 1.5]} camera={{ position: [0, 0, 30], fov: 40 }}>
+      <Canvas frameloop={ready ? "demand" : "never"} dpr={[1, 1.25]} camera={{ position: [0, 0, 30], fov: 40 }}>
+        <FramePacer running={isInView} ready={ready} onReady={markReady} />
         <ambientLight intensity={0.6} />
         <directionalLight 
           position={[20, 20, 20]} 
           intensity={1.2} 
-          castShadow 
-          shadow-mapSize={[2048, 2048]}
-          shadow-camera-far={50}
-          shadow-camera-left={-20}
-          shadow-camera-right={20}
-          shadow-camera-top={20}
-          shadow-camera-bottom={-20}
         />
         <pointLight position={[-20, -20, -20]} intensity={0.4} color="#a8ffb5" />
         
@@ -605,7 +629,7 @@ export default function GithubGraph3D({
           side they overlapped below ~500px). md+: original corner placement. */}
       <div className="absolute top-6 left-6 md:top-8 md:left-10 pointer-events-none">
         <div className="flex flex-col gap-1">
-          <h3 className="font-researcher uppercase text-lg whitespace-nowrap md:text-2xl font-black text-[#1a1612] flex items-center gap-4 tracking-[0.15em]">
+          <h3 className="font-researcher uppercase text-lg whitespace-nowrap md:text-2xl font-black text-ink flex items-center gap-4 tracking-[0.15em]">
             <span>GITHUB <span className="text-[#40c463]">ACTIVITY</span></span>
             {isFetching && <Loader2 className="w-5 h-5 animate-spin text-[#40c463]" />}
           </h3>
@@ -620,11 +644,11 @@ export default function GithubGraph3D({
         </div>
       )}
 
-      <div className="absolute left-6 top-[4.5rem] z-10 flex gap-2 p-1.5 md:left-auto md:right-8 md:top-6 bg-white/40 backdrop-blur-md rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.08)] border border-white/60">
+      <div className="absolute left-6 top-[4.5rem] z-10 flex gap-2 p-1.5 md:left-auto md:right-8 md:top-6 bg-white/75 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.08)] border border-white/60">
         <Magnetic strength={0.2}>
           <button
             onClick={() => onYearChange?.("2025")}
-            className={`min-h-11 md:min-h-0 px-5 py-2 rounded-full text-[13px] font-black font-syne tracking-wide uppercase transition-all duration-300 ${year === "2025" ? "bg-[#ff8a3d] text-white shadow-md scale-100" : "text-neutral-600 hover:text-neutral-900 hover:bg-white/50 scale-95"}`}
+            className={`min-h-11 md:min-h-0 px-5 py-2 rounded-full text-[13px] font-black font-syne tracking-wide uppercase transition-all duration-300 ${year === "2025" ? "gold-metal shadow-md scale-100" : "text-neutral-600 hover:text-neutral-900 hover:bg-white/50 scale-95"}`}
           >
             2025
           </button>
@@ -632,7 +656,7 @@ export default function GithubGraph3D({
         <Magnetic strength={0.2}>
           <button
             onClick={() => onYearChange?.("2026")}
-            className={`min-h-11 md:min-h-0 px-5 py-2 rounded-full text-[13px] font-black font-syne tracking-wide uppercase transition-all duration-300 ${year === "2026" ? "bg-[#ff8a3d] text-white shadow-md scale-100" : "text-neutral-600 hover:text-neutral-900 hover:bg-white/50 scale-95"}`}
+            className={`min-h-11 md:min-h-0 px-5 py-2 rounded-full text-[13px] font-black font-syne tracking-wide uppercase transition-all duration-300 ${year === "2026" ? "gold-metal shadow-md scale-100" : "text-neutral-600 hover:text-neutral-900 hover:bg-white/50 scale-95"}`}
           >
             2026
           </button>

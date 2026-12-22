@@ -81,7 +81,7 @@ export function BackgroundTypography({
   return (
     <div
       ref={ref}
-      className="absolute inset-0 z-0 flex flex-col justify-center overflow-hidden pointer-events-none select-none text-[#f2ece1] dark:text-[#f2ece1] light:text-[#1a1612]"
+      className="absolute inset-0 z-0 flex flex-col justify-center overflow-hidden pointer-events-none select-none text-marble dark:text-marble light:text-ink"
       style={{ opacity }}
       aria-hidden="true"
     >

@@ -104,13 +104,13 @@ interface MeshTextProps {
 
 export default function MeshText({
     text,
-    color = "#1a1612",
+    color = "#14181c",
     fontFamily = "inherit",
     fontWeight = "inherit",
     fontStyle = "inherit",
     letterSpacing = "inherit",
     colorSplit = true,
-    customColors = ["#ff8a3d", "#c2410c"],
+    customColors = ["var(--gold)", "#805823"],
     force = 18,
 }: MeshTextProps) {
     const colorSplitRef = useRef<boolean>(colorSplit)
