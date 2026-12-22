@@ -1,5 +1,5 @@
 // ─── Intro lifecycle ──────────────────────────────────────────────────────────
-// The IntroPreloader covers the whole viewport for ~2.3s. Anything that
+// The IntroPreloader covers the whole viewport for ~3s. Anything that
 // animates or computes underneath it during that time is invisible but still
 // competes with the intro for the main thread / GPU, which is what made the
 // intro stutter. Components use these helpers to hold off until it's done.
@@ -48,6 +48,36 @@ export function onIntroPhase(target: IntroPhase, cb: () => void): () => void {
   };
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+// ─── Page readiness ─────────────────────────────────────────────────────────
+// The intro lives outside the portfolio tree, so the portfolio reports when it
+// has mounted. The curtain waits for that, then for web fonts and an idle moment.
+let mounted = false;
+const mountListeners = new Set<() => void>();
+
+export function markPortfolioMounted() {
+  mounted = true;
+  mountListeners.forEach((l) => l());
+  mountListeners.clear();
+}
+
+/** Runs `cb` once the page behind the intro has mounted and settled. Returns a cancel fn. */
+export function onPortfolioReady(cb: () => void): () => void {
+  let cancelled = false;
+  const settle = async () => {
+    await document.fonts.ready;
+    if (typeof window.requestIdleCallback === "function") {
+      await new Promise((resolve) => window.requestIdleCallback(resolve, { timeout: 1000 }));
+    }
+    if (!cancelled) cb();
+  };
+  if (mounted) void settle();
+  else mountListeners.add(settle);
+  return () => {
+    cancelled = true;
+    mountListeners.delete(settle);
+  };
 }
 
 /** Runs `cb` in browser idle time after the intro is fully done. Returns a cancel fn. */

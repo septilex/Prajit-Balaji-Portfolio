@@ -456,7 +456,9 @@ html:not(.has-custom-cursor) .cursor-ring {
      GPU to re-blend the entire viewport against scrolling content every
      frame; simple src-over compositing of a cached texture is near-free. */
   opacity: 0.055;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
+  will-change: transform; /* keep the noise as one cached texture */
+  /* A baked 200px noise tile: the live SVG turbulence filter was costly to rasterise. */
+  background: url("/grain.webp") 0 0 / 200px 200px;
 }
 
 /* Atmospheric vignette */

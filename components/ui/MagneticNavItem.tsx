@@ -80,11 +80,7 @@ export function MagneticNavItem({ href, label, isActive, mouseX }: MagneticNavIt
   const ySync = useTransform(distance, [-100, 0, 100], [0, -3, 0]);
   const y = useSpring(ySync, { mass: 0.08, stiffness: 260, damping: 18 });
 
-  // Shadow bloom on proximity
-  const glowSync = useTransform(distance, [-80, 0, 80], [0, 1, 0]);
-  const glow = useSpring(glowSync, { mass: 0.08, stiffness: 260, damping: 20 });
-
-  // Border/highlight brightness on proximity
+  // Orange bloom on proximity
   const bgOpacitySync = useTransform(distance, [-80, 0, 80], [0, 1, 0]);
   const bgOpacity = useSpring(bgOpacitySync, { mass: 0.08, stiffness: 260, damping: 22 });
 
@@ -94,23 +90,27 @@ export function MagneticNavItem({ href, label, isActive, mouseX }: MagneticNavIt
       href={href}
       onMouseEnter={startScramble}
       onMouseLeave={stopScramble}
-      style={{
-        scale,
-        y,
-        boxShadow: glow.get() > 0.05
-          ? `0 ${Math.round(glow.get() * 12)}px ${Math.round(glow.get() * 28)}px rgba(58,50,43,${(glow.get() * 0.12).toFixed(3)}), inset 0 1px 0 rgba(255,255,255,${(glow.get() * 0.4).toFixed(3)})`
-          : undefined,
-      }}
+      style={{ scale, y }}
       className={`font-syne relative inline-block rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors duration-150 select-none ${
         isActive
-          ? "text-[#ff8a3d]"
-          : "text-[#3a322b]/60 hover:text-[#3a322b]"
+          ? "text-[#1a1612]"
+          : "text-[#3a322b]/85 hover:text-[#1a1612]"
       }`}
     >
-      {/* Soft glass pill background — fades in on proximity */}
+      {/* Orange liquid glass: translucent tint, light top rim, soft drop shadow.
+          The active section gets a denser tint. */}
+      <span
+        aria-hidden
+        className={`absolute inset-0 rounded-full border border-white/45 bg-gradient-to-b shadow-[0_6px_16px_-4px_rgba(255,138,61,0.35),inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-2px_6px_rgba(255,106,0,0.16)] ${
+          isActive
+            ? "from-[#ff7a1f]/85 to-[#ff6a00]/95"
+            : "from-[#ff8a3d]/45 to-[#ff8a3d]/70"
+        }`}
+      />
+      {/* Brighter tint and glow — fades in on proximity */}
       <motion.span
         aria-hidden
-        className="absolute inset-0 rounded-full bg-[#3a322b]/[0.04] border border-[#3a322b]/[0.08]"
+        className="absolute inset-0 rounded-full bg-[#ff8a3d]/35 shadow-[0_10px_24px_-4px_rgba(255,138,61,0.5)]"
         style={{ opacity: bgOpacity }}
       />
       <span className="relative z-10">{display}</span>

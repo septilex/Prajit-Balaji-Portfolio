@@ -86,9 +86,10 @@ canonical records once.
 
 ## Mobile performance
 
-Only one small 2D canvas is mounted. The mobile Dino uses the existing sprite
-worker, a capped 1.5 DPR and a 20fps drawing budget. It pauses outside the viewport,
-in background tabs, when manually paused and under reduced motion. Its scene has
+Only one small 2D canvas is mounted. The mobile Dino uses pre-sized sprites from
+`public/sprites/runner` (about 70KB per visit) and a capped 1.5 DPR; see
+[DINO_GAME.md](DINO_GAME.md). It pauses outside
+the viewport and in background tabs, and draws a single still frame under reduced motion. Its scene has
 reserved dimensions and a touch/keyboard jump action.
 
 Expertise illustrations are static on mobile. The project wheel, GitHub WebGL

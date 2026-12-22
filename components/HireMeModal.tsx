@@ -1,19 +1,33 @@
 "use client";
 import { identity } from "@/lib/portfolio";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { X, Sparkles, CheckCircle2, Loader2, Download } from "lucide-react";
 import { Magnetic } from "@/components/ui/Magnetic";
-import { Genie } from "genie-web/react";
-import { toCanvas } from "html-to-image";
+import { toCanvas, getFontEmbedCSS } from "html-to-image";
+import { Genie } from "@/lib/genie";
 import { afterIntroIdle } from "@/lib/intro";
 import { sendContactInquiry } from "@/lib/contact";
+import { useHireMeOpen, closeHireMe } from "@/lib/hireMe";
 
 type FormErrors = { name?: string; email?: string; projectDetails?: string };
 
-interface HireMeModalProps {
-  isOpen: boolean;
-  onClose: () => void;
+
+/**
+ * An empty field's hint, drawn as ordinary text over the field rather than
+ * as a native placeholder: the snapshot behind the opening animation can't
+ * copy ::placeholder styling, so native hints were drawn dark in the
+ * animation and turned grey when the real panel appeared.
+ */
+function FieldHint({ text }: { text: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute left-4 right-4 top-3 select-none truncate text-sm leading-5 text-[var(--fg-primary)]/50"
+    >
+      {text}
+    </span>
+  );
 }
 
 // ────────────────────────────────────────────────────────────────────────────────
@@ -42,26 +56,15 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
       aria-modal={isCaptureMode ? undefined : "true"}
       aria-labelledby={isCaptureMode ? undefined : "hire-me-title"}
       tabIndex={-1}
-      className={`relative w-full max-w-[1100px] max-h-[90vh] overflow-y-auto overflow-x-hidden rounded-[28px] md:rounded-[36px] border border-[var(--border-medium)] p-6 md:p-8 shadow-[0_25px_70px_rgba(0,0,0,0.6),0_0_35px_rgba(255,138,61,0.15)] custom-scrollbar ${
-        isCaptureMode ? "bg-white" : "bg-[var(--bg-card)]"
-      }`}
+      className={`relative w-full max-w-[1100px] max-h-[90vh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-[28px] md:rounded-[36px] border border-[var(--border-medium)] p-6 md:p-8 shadow-[0_25px_70px_rgba(0,0,0,0.6),0_0_35px_rgba(255,138,61,0.15)] custom-scrollbar bg-[var(--bg-card)]`}
     >
-      {/* Explicit solid background layer for html-to-image capture fallback */}
-      {isCaptureMode && (
-        <div 
-          className="absolute inset-0 z-[-1]" 
-          style={{ backgroundColor: "#ffffff" }}
-          aria-hidden="true"
-        />
-      )}
 
-      {/* Ambient orange glow orb in top corner (hidden during capture to prevent WebGL filter rendering bugs) */}
-      {!isCaptureMode && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-[#ff8a3d]/12 blur-[40px]"
-        />
-      )}
+      {/* Ambient orange glow in the top corner. A radial gradient, not a blur
+          filter, so the snapshot used by the opening animation matches it. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-[radial-gradient(circle,rgba(255,138,61,0.12)_0%,rgba(255,138,61,0.06)_40%,transparent_70%)]"
+      />
       {/* Glass specular sheen */}
       <div
         aria-hidden="true"
@@ -74,7 +77,7 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
         onClick={onClose}
         aria-label="Close modal"
         className={`absolute top-6 right-6 md:top-8 md:right-8 z-[60] group flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--fg-mute)] transition-all duration-200 hover:border-[#ff8a3d]/50 hover:bg-[#ff8a3d]/10 hover:text-[var(--amber)] ${
-          isCaptureMode ? "bg-[var(--bg-elev)]" : "bg-[var(--bg-elev)]/80 backdrop-blur-md"
+          "bg-[var(--bg-elev)]/80"
         }`}
       >
         <X className="h-4 w-4 transition-transform duration-200 group-hover:rotate-90" />
@@ -109,23 +112,25 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
               <label htmlFor={isCaptureMode ? undefined : "hire-name"} className="mb-1.5 block text-[10px] uppercase tracking-[0.25em] text-[var(--fg-mute)] font-semibold font-researcher">
                 Name <span className="text-[#ff8a3d]">*</span>
               </label>
-              <input
-                id={isCaptureMode ? undefined : "hire-name"}
-                required
-                autoComplete="name"
-                aria-invalid={!!errors.name}
-                aria-describedby={errors.name && !isCaptureMode ? "hire-name-error" : undefined}
-                type="text"
-                placeholder="Alex Rivera"
-                value={name}
-                onChange={(e) => {
-                  setName?.(e.target.value);
-                }}
-                disabled={formState === "loading" || formState === "success"}
-                className={`w-full rounded-2xl border ${isCaptureMode ? "bg-[var(--bg-elev)]" : "bg-[var(--bg-elev)]/60 backdrop-blur-md"} px-4 py-3 text-sm text-[var(--fg-primary)] placeholder:[var(--fg-mute)]/50 transition-all duration-200 focus:border-[#ff8a3d] focus:outline-none focus:ring-1 focus:ring-[#ff8a3d]/50 ${
-                  errors.name ? "border-red-500/80" : "border-[var(--border-subtle)]"
-                }`}
-              />
+              <div className="relative">
+                <input
+                  id={isCaptureMode ? undefined : "hire-name"}
+                  required
+                  autoComplete="name"
+                  aria-invalid={!!errors.name}
+                  aria-describedby={errors.name && !isCaptureMode ? "hire-name-error" : undefined}
+                  type="text"
+                  value={name}
+                  onChange={(e) => {
+                    setName?.(e.target.value);
+                  }}
+                  disabled={formState === "loading" || formState === "success"}
+                  className={`w-full rounded-2xl border bg-[var(--bg-elev)]/60 px-4 py-3 text-sm text-[var(--fg-primary)] transition-all duration-200 focus:border-[#ff8a3d] focus:outline-none focus:ring-1 focus:ring-[#ff8a3d]/50 ${
+                    errors.name ? "border-red-500/80" : "border-[var(--border-subtle)]"
+                  }`}
+                />
+                {!name && <FieldHint text="Alex Rivera" />}
+              </div>
               {!isCaptureMode && errors.name && <p id="hire-name-error" className="mt-1 text-sm text-red-600">{errors.name}</p>}
             </div>
 
@@ -134,23 +139,25 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
               <label htmlFor={isCaptureMode ? undefined : "hire-email"} className="mb-1.5 block text-[10px] uppercase tracking-[0.25em] text-[var(--fg-mute)] font-semibold font-researcher">
                 Email <span className="text-[#ff8a3d]">*</span>
               </label>
-              <input
-                id={isCaptureMode ? undefined : "hire-email"}
-                required
-                autoComplete="email"
-                aria-invalid={!!errors.email}
-                aria-describedby={errors.email && !isCaptureMode ? "hire-email-error" : undefined}
-                type="email"
-                placeholder="alex@company.com"
-                value={email}
-                onChange={(e) => {
-                  setEmail?.(e.target.value);
-                }}
-                disabled={formState === "loading" || formState === "success"}
-                className={`w-full rounded-2xl border ${isCaptureMode ? "bg-[var(--bg-elev)]" : "bg-[var(--bg-elev)]/60 backdrop-blur-md"} px-4 py-3 text-sm text-[var(--fg-primary)] placeholder:[var(--fg-mute)]/50 transition-all duration-200 focus:border-[#ff8a3d] focus:outline-none focus:ring-1 focus:ring-[#ff8a3d]/50 ${
-                  errors.email ? "border-red-500/80" : "border-[var(--border-subtle)]"
-                }`}
-              />
+              <div className="relative">
+                <input
+                  id={isCaptureMode ? undefined : "hire-email"}
+                  required
+                  autoComplete="email"
+                  aria-invalid={!!errors.email}
+                  aria-describedby={errors.email && !isCaptureMode ? "hire-email-error" : undefined}
+                  type="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail?.(e.target.value);
+                  }}
+                  disabled={formState === "loading" || formState === "success"}
+                  className={`w-full rounded-2xl border bg-[var(--bg-elev)]/60 px-4 py-3 text-sm text-[var(--fg-primary)] transition-all duration-200 focus:border-[#ff8a3d] focus:outline-none focus:ring-1 focus:ring-[#ff8a3d]/50 ${
+                    errors.email ? "border-red-500/80" : "border-[var(--border-subtle)]"
+                  }`}
+                />
+                {!email && <FieldHint text="alex@company.com" />}
+              </div>
               {!isCaptureMode && errors.email && <p id="hire-email-error" className="mt-1 text-sm text-red-600">{errors.email}</p>}
             </div>
 
@@ -159,22 +166,24 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
               <label htmlFor={isCaptureMode ? undefined : "hire-details"} className="mb-1.5 block text-[10px] uppercase tracking-[0.25em] text-[var(--fg-mute)] font-semibold font-researcher">
                 What are you looking to build? <span className="text-[#ff8a3d]">*</span>
               </label>
-              <textarea
-                id={isCaptureMode ? undefined : "hire-details"}
-                required
-                aria-invalid={!!errors.projectDetails}
-                aria-describedby={errors.projectDetails && !isCaptureMode ? "hire-details-error" : undefined}
-                rows={4}
-                placeholder="Tell me about your product, timeline, vision, or role..."
-                value={projectDetails}
-                onChange={(e) => {
-                  setProjectDetails?.(e.target.value);
-                }}
-                disabled={formState === "loading" || formState === "success"}
-                className={`w-full rounded-2xl border ${isCaptureMode ? "bg-[var(--bg-elev)]" : "bg-[var(--bg-elev)]/60 backdrop-blur-md"} px-4 py-3 text-sm text-[var(--fg-primary)] placeholder:[var(--fg-mute)]/50 transition-all duration-200 focus:border-[#ff8a3d] focus:outline-none focus:ring-1 focus:ring-[#ff8a3d]/50 resize-none ${
-                  errors.projectDetails ? "border-red-500/80" : "border-[var(--border-subtle)]"
-                }`}
-              />
+              <div className="relative">
+                <textarea
+                  id={isCaptureMode ? undefined : "hire-details"}
+                  required
+                  aria-invalid={!!errors.projectDetails}
+                  aria-describedby={errors.projectDetails && !isCaptureMode ? "hire-details-error" : undefined}
+                  rows={4}
+                  value={projectDetails}
+                  onChange={(e) => {
+                    setProjectDetails?.(e.target.value);
+                  }}
+                  disabled={formState === "loading" || formState === "success"}
+                  className={`w-full rounded-2xl border bg-[var(--bg-elev)]/60 px-4 py-3 text-sm text-[var(--fg-primary)] transition-all duration-200 focus:border-[#ff8a3d] focus:outline-none focus:ring-1 focus:ring-[#ff8a3d]/50 resize-none ${
+                    errors.projectDetails ? "border-red-500/80" : "border-[var(--border-subtle)]"
+                  }`}
+                />
+                {!projectDetails && <FieldHint text="Tell me about your product, timeline, vision, or role..." />}
+              </div>
               {!isCaptureMode && errors.projectDetails && <p id="hire-details-error" className="mt-1 text-sm text-red-600">{errors.projectDetails}</p>}
             </div>
 
@@ -213,21 +222,18 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
             className="relative w-full max-w-[450px] mx-auto rounded-[16px] bg-white shadow-[0_4px_24px_rgba(0,0,0,0.08)] overflow-hidden" 
             style={{ aspectRatio: "8.5 / 11" }}
           >
-            {isCaptureMode ? (
-               // Static fallback for WebGL capture to avoid iframe CORS/taint issues which cause black textures
-               // Enforce solid white background for the resume placeholder area
-               <div className="absolute inset-0 flex flex-col items-center justify-center border-none" style={{ backgroundColor: "#ffffff" }}>
-                 <span className="text-[#3a2a1c]/20 font-syne font-bold text-3xl tracking-widest uppercase">Resume</span>
-                 <span className="text-[#3a2a1c]/20 font-syne text-sm tracking-wider uppercase mt-2">Prajit Balaji K</span>
-               </div>
-            ) : (
-              <iframe
-                tabIndex={-1}
-                src="/Prajit_Balaji_Resume.pdf#view=FitH&toolbar=0&navpanes=0&scrollbar=0&statusbar=0"
-                className="absolute -top-[20px] -left-[20px] w-[calc(100%+40px)] h-[calc(100%+40px)] pointer-events-none border-none bg-white"
-                title="Prajit Balaji Resume"
-              />
-            )}
+            {/* A rendered image of the resume's first page. The PDF used to sit
+                here in an iframe: a snapshot can't capture a PDF viewer, so the
+                opening animation showed a placeholder that then popped into the
+                PDF, and the viewer was heavy to start. */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- a plain same-origin file the snapshot can inline */}
+            <img
+              src="/resume-preview.webp"
+              alt={isCaptureMode ? "" : "Preview of Prajit Balaji's resume"}
+              decoding="async"
+              draggable={false}
+              className="absolute inset-0 h-full w-full object-cover object-top"
+            />
             <div className="absolute inset-0 z-10" />
           </div>
 
@@ -252,7 +258,25 @@ ModalContent.displayName = "ModalContent";
 // ────────────────────────────────────────────────────────────────────────────────
 // Main Modal
 // ────────────────────────────────────────────────────────────────────────────────
-export function HireMeModal({ isOpen, onClose }: HireMeModalProps) {
+// Opening and closing play a macOS Genie warp between the Hire Me button and
+// the panel (lib/genie.ts). The warp draws a snapshot of the panel, so the
+// snapshot is kept current: first from a hidden copy before the panel has ever
+// opened, then from the live panel shortly after each edit.
+
+/** Room around the panel, in px, for its drop shadow in the snapshot. */
+const SHADOW_BLEED = 100;
+
+/** The element the panel warps into and out of. */
+function genieOrigin(): Element | null {
+  const button = document.querySelector('[aria-label="Hire Me"]');
+  if (button && button.getClientRects().length) return button;
+  // Phones and tablets: the Hire Me button is hidden; use the menu button.
+  return document.querySelector('[aria-controls="site-menu"]');
+}
+
+export function HireMeModal() {
+  const isOpen = useHireMeOpen();
+  const onClose = closeHireMe;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [projectDetails, setProjectDetails] = useState("");
@@ -262,72 +286,160 @@ export function HireMeModal({ isOpen, onClose }: HireMeModalProps) {
   const [submitError, setSubmitError] = useState("");
   const submittingRef = useRef(false);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef(onClose);
-  useEffect(() => { closeRef.current = onClose; }, [onClose]);
 
   const hiddenCaptureRef = useRef<HTMLDivElement>(null);
-  const cachedCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const genieRef = useRef<Genie | null>(null);
+  const fontCssRef = useRef<string | null>(null);
+  /** What the panel showed when its current snapshot was taken. */
+  const snapshotKeyRef = useRef("");
+  const contentKey = JSON.stringify([name, email, projectDetails, formState, errors, submitError]);
+  const contentKeyRef = useRef(contentKey);
+  useEffect(() => { contentKeyRef.current = contentKey; }, [contentKey]);
+  const captureTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [scrollbarWidth, setScrollbarWidth] = useState(0);
+  /** The hidden copy is only needed until the first snapshot exists. */
+  const [needsPrecapture, setNeedsPrecapture] = useState(true);
+  /** True once the panel has fully opened (the warp has finished). */
+  const [settled, setSettled] = useState(false);
 
-  // 1. Pre-capture the modal invisibly after mount to ensure absolutely zero delay on click
-  // html-to-image serialises the DOM and inlines every web font as base64 —
-  // a big main-thread job. It used to fire 600ms after mount, i.e. right in the
-  // middle of the intro, causing a visible hitch. Now it waits until the intro
-  // is fully done and the browser is idle (fonts are loaded by then too).
+  const snapshot = useCallback(async (el: HTMLElement) => {
+    if (fontCssRef.current === null) fontCssRef.current = await getFontEmbedCSS(el);
+    // Captured with a SHADOW_BLEED margin so the panel's drop shadow is part
+    // of the picture: it travels with the warp instead of popping in at the
+    // end of an open (and vanishing at the start of a close).
+    return toCanvas(el, {
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      fontEmbedCSS: fontCssRef.current,
+      skipAutoScale: true,
+      width: el.offsetWidth + SHADOW_BLEED * 2,
+      height: el.offsetHeight + SHADOW_BLEED * 2,
+      style: { margin: `${SHADOW_BLEED}px`, visibility: "visible", opacity: "1" },
+    });
+  }, []);
+
+  // The warp. Created once, before the first paint, so the closed panel is
+  // never visible; it keeps the live panel hidden until it is opened.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    let genie: Genie | null = null;
+    try {
+      genie = new Genie(dialog, genieOrigin, {
+        duration: 560,
+        bleed: SHADOW_BLEED,
+        onOpened: () => setSettled(true),
+        // Unlock scroll etc. only after the close has finished: the unlock
+        // re-lays out the whole page, which stalled the close's first frames.
+        onClosed: () => setSettled(false),
+      });
+    } catch (err) {
+      console.warn("Genie unavailable, opening without the warp:", err);
+    }
+    genieRef.current = genie;
+    return () => {
+      genie?.destroy();
+      genieRef.current = null;
+    };
+  }, []);
+
+  // First snapshot, from the hidden copy, once the intro is done and the
+  // browser is idle (it inlines the web fonts, a large one-off job).
   useEffect(() => {
     return afterIntroIdle(() => {
       // Measured after the intro: the preloader sets body overflow:hidden,
       // which would make the scrollbar width read as 0.
       setScrollbarWidth(window.innerWidth - document.documentElement.clientWidth);
-
-      if (hiddenCaptureRef.current && !cachedCanvasRef.current) {
-        toCanvas(hiddenCaptureRef.current, {
-          pixelRatio: 1.5, // Reduced from 2 for much smoother WebGL framerates
-          backgroundColor: "transparent",
-          skipFonts: false,
-          style: {
-            opacity: "1",
-            visibility: "visible",
-          }
-        }).then((canvas) => {
-          cachedCanvasRef.current = canvas;
-        }).catch(err => console.warn("Pre-capture failed:", err));
-      }
+      requestAnimationFrame(() => {
+        const node = hiddenCaptureRef.current;
+        if (!node || genieRef.current?.ready) return;
+        const key = contentKeyRef.current;
+        snapshot(node)
+          .then((canvas) => {
+            genieRef.current?.setSnapshot(canvas);
+            snapshotKeyRef.current = key;
+            setNeedsPrecapture(false);
+          })
+          .catch((err) => console.warn("Pre-capture failed:", err));
+      });
     }, 3000);
-  }, []);
+  }, [snapshot]);
 
-  // 2. The instant capture function passed to Genie WebGL
-  const instantCapture = useCallback(async (el: HTMLElement) => {
-    if (cachedCanvasRef.current) {
-      return cachedCanvasRef.current;
+  // Open / close.
+  useEffect(() => {
+    const genie = genieRef.current;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!genie) {
+      dialog.style.opacity = isOpen ? "" : "0";
+      setSettled(isOpen);
+      return;
     }
-    return toCanvas(el, { pixelRatio: 1.5, backgroundColor: "transparent" });
-  }, []);
+    if (isOpen) {
+      genie.open();
+      return;
+    }
+    // Closing: if the panel changed since its last snapshot (typing, an
+    // error message, the sent state), try for a fresh one so the warp shows
+    // what was on screen, but never hold the close for more than ~150ms.
+    if (captureTimer.current) clearTimeout(captureTimer.current);
+    const key = contentKeyRef.current;
+    if (key !== snapshotKeyRef.current && genie.ready && dialog.style.opacity !== "0") {
+      let started = false;
+      const start = () => {
+        if (started) return;
+        started = true;
+        genie.close();
+      };
+      const timer = setTimeout(start, 150);
+      snapshot(dialog)
+        .then((canvas) => {
+          if (started) return;
+          genie.setSnapshot(canvas);
+          snapshotKeyRef.current = key;
+        })
+        .catch(() => {})
+        .finally(() => { clearTimeout(timer); start(); });
+    } else {
+      genie.close();
+    }
+  }, [isOpen, snapshot]);
 
-  // Keep keyboard navigation inside the dialog and restore the opener on close.
+  // While open, refresh the snapshot shortly after the panel changes, in idle
+  // time, so closing rarely has to wait for one.
+  useEffect(() => {
+    if (!settled || contentKey === snapshotKeyRef.current) return;
+    if (captureTimer.current) clearTimeout(captureTimer.current);
+    captureTimer.current = setTimeout(() => {
+      const run = () => {
+        const dialog = dialogRef.current;
+        const genie = genieRef.current;
+        const key = contentKeyRef.current;
+        if (!dialog || !genie || key === snapshotKeyRef.current || !genieRef.current?.ready) return;
+        snapshot(dialog)
+          .then((canvas) => {
+            genie.setSnapshot(canvas);
+            snapshotKeyRef.current = key;
+          })
+          .catch(() => {});
+      };
+      if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(run, { timeout: 300 });
+      else run();
+    }, 400);
+    return () => {
+      if (captureTimer.current) clearTimeout(captureTimer.current);
+    };
+  }, [settled, contentKey, snapshot]);
+
+  // Escape closes; Tab stays inside the dialog; focus returns to the opener.
   useEffect(() => {
     if (!isOpen) return;
     const dialog = dialogRef.current;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const body = document.body;
-    const previousOverflow = body.style.overflow;
-    const previousPadding = body.style.paddingRight;
-    const width = window.innerWidth - document.documentElement.clientWidth;
-    const fixedButton = document.querySelector('[aria-label="Hire Me"]')?.closest<HTMLElement>('.fixed');
-    const previousMargin = fixedButton?.style.marginRight ?? "";
-    body.style.paddingRight = (parseFloat(getComputedStyle(body).paddingRight) + width) + "px";
-    body.style.overflow = "hidden";
-    if (fixedButton) fixedButton.style.marginRight = width + "px";
-    const root = document.documentElement;
-    const hadCustomCursor = root.classList.contains("has-custom-cursor");
-    root.classList.remove("has-custom-cursor");
-
-    const focusFrame = requestAnimationFrame(() => dialog?.focus());
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        closeRef.current();
+        closeHireMe();
       }
       if (event.key !== "Tab" || !dialog) return;
       const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
@@ -348,16 +460,40 @@ export function HireMeModal({ isOpen, onClose }: HireMeModalProps) {
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      cancelAnimationFrame(focusFrame);
       document.removeEventListener("keydown", handleKeyDown);
-      body.style.overflow = previousOverflow;
-      body.style.paddingRight = previousPadding;
-      if (fixedButton) fixedButton.style.marginRight = previousMargin;
-      if (hadCustomCursor) root.classList.add("has-custom-cursor");
       const returnTarget = opener?.getClientRects().length ? opener : document.querySelector<HTMLElement>('[aria-controls="site-menu"]');
       returnTarget?.focus({ preventScroll: true });
     };
   }, [isOpen]);
+
+  // Once fully open: focus the dialog, stop the page behind from scrolling
+  // and restore the system cursor. Scrolling is stopped by blocking scroll
+  // input outside the dialog rather than by overflow:hidden on the body:
+  // removing the scrollbar re-laid out the whole page, a ~300ms stall right
+  // after every open and close.
+  useEffect(() => {
+    if (!settled) return;
+    const dialog = dialogRef.current;
+    const SCROLL_KEYS = new Set([" ", "PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown"]);
+    const outside = (target: EventTarget | null) => !(target instanceof Node && dialog?.contains(target));
+    const blockPointer = (e: Event) => { if (outside(e.target)) e.preventDefault(); };
+    const blockKeys = (e: KeyboardEvent) => {
+      if (SCROLL_KEYS.has(e.key) && outside(document.activeElement)) e.preventDefault();
+    };
+    window.addEventListener("wheel", blockPointer, { passive: false });
+    window.addEventListener("touchmove", blockPointer, { passive: false });
+    window.addEventListener("keydown", blockKeys);
+    const root = document.documentElement;
+    const hadCustomCursor = root.classList.contains("has-custom-cursor");
+    root.classList.remove("has-custom-cursor");
+    if (dialog && !dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+    return () => {
+      window.removeEventListener("wheel", blockPointer);
+      window.removeEventListener("touchmove", blockPointer);
+      window.removeEventListener("keydown", blockKeys);
+      if (hadCustomCursor) root.classList.add("has-custom-cursor");
+    };
+  }, [settled]);
 
   const validateForm = () => {
     const newErrors: { name?: string; email?: string; projectDetails?: string } = {};
@@ -395,66 +531,58 @@ export function HireMeModal({ isOpen, onClose }: HireMeModalProps) {
     }
   };
 
+  // The panel is centred in the area left of the page's scrollbar, which
+  // stays in place while the panel is open.
+  const layerStyle = { right: `${scrollbarWidth}px` };
+
   return (
     <>
-      {/* 
-        PRE-CAPTURE NODE
-        Rendered identically to the real modal, ensuring EXACT padding and dimensions
-        so the WebGL snapshot matches the final DOM pixel-for-pixel.
+      {/*
+        PRE-CAPTURE NODE: an identical, never-visible copy used for the first
+        snapshot, before the real panel has ever been shown. Removed once that
+        snapshot exists; later snapshots come from the live panel.
       */}
-      <div
-        aria-hidden="true"
-        inert
-        className="fixed top-0 bottom-0 left-0 z-[-9999] pointer-events-none flex items-center justify-center p-4 sm:p-6 md:p-8"
-        style={{ right: "0px" }}
-      >
-         <ModalContent 
-           ref={hiddenCaptureRef}
-           name={name}
-           email={email}
-           projectDetails={projectDetails}
-           formState={formState}
-           errors={errors}
-           isCaptureMode={true}
-         />
-      </div>
+      {needsPrecapture && (
+        <div
+          aria-hidden="true"
+          inert
+          className="fixed top-0 bottom-0 left-0 z-[-9999] pointer-events-none flex items-center justify-center p-4 sm:p-6 md:p-8"
+          style={layerStyle}
+        >
+          <ModalContent
+            ref={hiddenCaptureRef}
+            name={name}
+            email={email}
+            projectDetails={projectDetails}
+            formState={formState}
+            errors={errors}
+            isCaptureMode={true}
+          />
+        </div>
+      )}
 
-      {/* 
-        THE GENIE WRAPPER
-        No global dimming / backdrop overlays are rendered as per request.
-      */}
-      <div 
+      {/* No backdrop dimming, by design. */}
+      <div
         aria-hidden={!isOpen}
         inert={!isOpen}
         className={"fixed top-0 bottom-0 left-0 z-[100] flex items-center justify-center p-4 sm:p-6 md:p-8 " + (isOpen ? "pointer-events-auto" : "pointer-events-none")}
-        style={{ right: isOpen ? `${scrollbarWidth}px` : "0px" }}
+        style={layerStyle}
       >
-        <Genie
-          open={isOpen}
-          origin='[aria-label="Hire Me"]'
-          config={{ 
-            duration: 480, // Reduced from 850 for much faster, snappier movement
-            direction: "auto",
-            capture: instantCapture
-          }}
-          className="pointer-events-auto"
-        >
-          <ModalContent 
-           name={name}
-           email={email}
-           projectDetails={projectDetails}
-           formState={formState}
-           errors={errors}
-           ref={dialogRef}
-           submitError={submitError}
-           isCaptureMode={false}
-           setName={(value) => { setName(value); setErrors((previous) => ({ ...previous, name: undefined })); setSubmitError(""); }}
-           setEmail={(value) => { setEmail(value); setErrors((previous) => ({ ...previous, email: undefined })); setSubmitError(""); }}
-           setProjectDetails={(value) => { setProjectDetails(value); setErrors((previous) => ({ ...previous, projectDetails: undefined })); setSubmitError(""); }}
-           handleSubmit={handleSubmit}
-           onClose={onClose}
-         />
-        </Genie>
+        <ModalContent
+          name={name}
+          email={email}
+          projectDetails={projectDetails}
+          formState={formState}
+          errors={errors}
+          ref={dialogRef}
+          submitError={submitError}
+          isCaptureMode={false}
+          setName={(value) => { setName(value); setErrors((previous) => ({ ...previous, name: undefined })); setSubmitError(""); }}
+          setEmail={(value) => { setEmail(value); setErrors((previous) => ({ ...previous, email: undefined })); setSubmitError(""); }}
+          setProjectDetails={(value) => { setProjectDetails(value); setErrors((previous) => ({ ...previous, projectDetails: undefined })); setSubmitError(""); }}
+          handleSubmit={handleSubmit}
+          onClose={onClose}
+        />
       </div>
     </>
   );

@@ -1,243 +1,185 @@
-// ─── Dino / pet sprite preparation ────────────────────────────────────────────
-// The raw sprite PNGs need a per-pixel clean-up pass (white → black outline
-// fix, background removal, auto-cropping, slicing the pet strip into frames).
-// That's ~2M pixels of work plus getImageData read-backs — enough to drop
-// frames if it runs on the main thread while the intro is animating.
-//
-// So it runs in a Web Worker on an OffscreenCanvas while the intro plays, and
-// the finished sprites come back as ImageBitmaps, ready to draw the instant the
-// curtain lifts. Browsers without OffscreenCanvas fall back to the main thread
-// (in idle time).
-//
-// NOTE: cleanDino / slicePets are stringified into the worker, so they must stay
-// fully self-contained: no imports, no references to module-level values.
+// ─── Runner artwork ──────────────────────────────────────────────────────────
+// Pets and weapons are small, pre-cleaned images in /public/sprites/runner; each
+// playable dino is an atlas of drawn frames there (hero-N.webp, see dino/frames.ts).
+// Everything they meet is in one atlas there: see dino/atlas.ts. Clouds, lettering
+// and light are painted below, once at start-up, so a frame costs one drawImage
+// per object.
 
-export type SpriteImage = HTMLCanvasElement | ImageBitmap;
-type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
-type AnyCtx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
-type MakeCanvas = (w: number, h: number) => AnyCanvas;
+export type Weapon = "mp5" | "ak47" | "deagle";
+export type Bitmap = HTMLCanvasElement;
 
-/** Turns near-white pixels black and crops to the visible bounds. */
-function cleanDino(src: CanvasImageSource & { width: number; height: number }, mk: MakeCanvas): AnyCanvas {
-  const sw = src.width;
-  const sh = src.height;
-  const off = mk(sw, sh);
-  const ctx = off.getContext("2d", { willReadFrequently: true }) as AnyCtx | null;
-  if (!ctx) return off;
-  ctx.drawImage(src, 0, 0);
+export const DINO_COUNT = 10;
+export const PET_COUNT = 6;
 
-  const imgData = ctx.getImageData(0, 0, sw, sh);
-  const data = imgData.data;
-  let minX = sw, minY = sh, maxX = 0, maxY = 0;
+export const CLOUD = ["  ###", " #####", "#######"];
 
-  for (let y = 0; y < sh; y++) {
-    for (let x = 0; x < sw; x++) {
-      const i = (y * sw + x) * 4;
-      if (data[i + 3] > 0) {
-        const distToWhite = Math.abs(data[i] - 255) + Math.abs(data[i + 1] - 255) + Math.abs(data[i + 2] - 255);
-        if (distToWhite < 40) {
-          data[i] = 0;
-          data[i + 1] = 0;
-          data[i + 2] = 0;
-          data[i + 3] = 255;
-        }
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
-    }
-  }
-  ctx.putImageData(imgData, 0, 0);
-
-  if (maxX < minX || maxY < minY) return off;
-  const cropW = maxX - minX + 1;
-  const cropH = maxY - minY + 1;
-  const cropped = mk(cropW, cropH);
-  const cctx = cropped.getContext("2d") as AnyCtx | null;
-  if (!cctx) return off;
-  cctx.drawImage(off, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
-  return cropped;
+export interface WeaponSpec {
+  /** Drawn width, in art pixels (a dino is 34 tall). */
+  width: number;
+  /** The gripping hand and the end of the barrel, as fractions of the image. */
+  grip: [number, number];
+  muzzle: [number, number];
+  /** Where the other hand steadies it. Without this it is fired one-handed. */
+  support?: [number, number];
+  /** How far a shot pushes it back, in source pixels, and how much the barrel climbs, in radians. */
+  kick: [number, number];
+  /** Rounds it takes to bring a visitor down, and seconds between them. */
+  rounds: number;
+  interval: number;
+  speed: number;
+  /** How far rounds wander around the target, in art pixels. */
+  spread: number;
+  recoil: number;
+  /** Plasma bolt length and thickness, in art pixels. */
+  bolt: [number, number];
+  shake?: boolean;
+  /** Pause before the next burst at a visitor that is still standing. */
+  follow: number;
 }
 
-/** Splits the pet strip into individual frames with the background keyed out. */
-function slicePets(src: CanvasImageSource & { width: number; height: number }, mk: MakeCanvas): AnyCanvas[] {
-  const sw = src.width || 600;
-  const sh = src.height || 100;
-  const off = mk(sw, sh);
-  const ctx = off.getContext("2d", { willReadFrequently: true }) as AnyCtx | null;
-  if (!ctx) return [];
-  ctx.drawImage(src, 0, 0);
-
-  const data = ctx.getImageData(0, 0, sw, sh).data;
-  const bgR = data[0], bgG = data[1], bgB = data[2];
-
-  const colHits: boolean[] = new Array(sw).fill(false);
-  for (let x = 0; x < sw; x++) {
-    for (let y = 0; y < sh; y++) {
-      const i = (y * sw + x) * 4;
-      const dist = Math.abs(data[i] - bgR) + Math.abs(data[i + 1] - bgG) + Math.abs(data[i + 2] - bgB);
-      if (dist > 30) {
-        colHits[x] = true;
-        break;
-      }
-    }
-  }
-
-  const segments: { startX: number; endX: number }[] = [];
-  let inSeg = false;
-  let segStart = 0;
-  let gapCount = 0;
-  for (let x = 0; x < sw; x++) {
-    if (colHits[x]) {
-      if (!inSeg) { inSeg = true; segStart = x; }
-      gapCount = 0;
-    } else if (inSeg) {
-      gapCount++;
-      if (gapCount > 3) {
-        segments.push({ startX: segStart, endX: x - gapCount });
-        inSeg = false;
-      }
-    }
-  }
-  if (inSeg) segments.push({ startX: segStart, endX: sw - 1 });
-
-  const frames: AnyCanvas[] = [];
-  for (const seg of segments) {
-    if (seg.endX - seg.startX <= sw * 0.02) continue;
-    let minY = sh, maxY = 0;
-    for (let x = seg.startX; x <= seg.endX; x++) {
-      for (let y = 0; y < sh; y++) {
-        const i = (y * sw + x) * 4;
-        const dist = Math.abs(data[i] - bgR) + Math.abs(data[i + 1] - bgG) + Math.abs(data[i + 2] - bgB);
-        if (dist > 30) {
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-        }
-      }
-    }
-    if (maxY < minY) continue;
-
-    const cropW = seg.endX - seg.startX + 1;
-    const cropH = maxY - minY + 1;
-    const f = mk(cropW, cropH);
-    const fctx = f.getContext("2d", { willReadFrequently: true }) as AnyCtx | null;
-    if (!fctx) continue;
-    fctx.drawImage(src, seg.startX, minY, cropW, cropH, 0, 0, cropW, cropH);
-    const fData = fctx.getImageData(0, 0, cropW, cropH);
-    const fd = fData.data;
-    for (let i = 0; i < fd.length; i += 4) {
-      const dist = Math.abs(fd[i] - bgR) + Math.abs(fd[i + 1] - bgG) + Math.abs(fd[i + 2] - bgB);
-      if (dist < 40) fd[i + 3] = 0;
-    }
-    fctx.putImageData(fData, 0, 0);
-    frames.push(f);
-  }
-  return frames;
-}
-
-const WORKER_SOURCE = `
-const cleanDino = ${cleanDino.toString()};
-const slicePets = ${slicePets.toString()};
-const mk = (w, h) => new OffscreenCanvas(w, h);
-const load = async (url) => createImageBitmap(await (await fetch(url)).blob());
-self.onmessage = async (e) => {
-  try {
-    const [d, p] = await Promise.all([load(e.data.dinoUrl), load(e.data.petUrl)]);
-    const dino = cleanDino(d, mk).transferToImageBitmap();
-    const pets = slicePets(p, mk).map((c) => c.transferToImageBitmap());
-    self.postMessage({ dino, pets }, [dino, ...pets]);
-  } catch (err) {
-    self.postMessage({ error: String(err) });
-  }
+export const WEAPONS: Record<Weapon, WeaponSpec> = {
+  // One heavy round that rattles the page.
+  deagle: {
+    width: 10, grip: [0.22, 0.6], muzzle: [1, 0.17], kick: [10, 0.34],
+    rounds: 1, interval: 0, speed: 1700, spread: 0, recoil: 7, bolt: [20, 2.6], shake: true, follow: 0.55,
+  },
+  // The fastest: a hose of small, light rounds (about 18 a second).
+  mp5: {
+    width: 16, grip: [0.35, 0.6], muzzle: [1, 0.26], support: [0.77, 0.4], kick: [3, 0.05],
+    rounds: 11, interval: 0.055, speed: 1500, spread: 3.2, recoil: 2, bolt: [11, 1.25], follow: 0.1,
+  },
+  // Real-world AK pace (600 a minute): slower than the MP5, with more punch.
+  ak47: {
+    width: 20, grip: [0.33, 0.5], muzzle: [1, 0.235], support: [0.7, 0.36], kick: [6, 0.1],
+    rounds: 6, interval: 0.1, speed: 1500, spread: 2, recoil: 3, bolt: [15, 1.8], follow: 0.12,
+  },
 };
-`;
 
-export interface DinoSprites {
-  dino: SpriteImage | null;
-  pets: SpriteImage[];
-}
+export const canvasOf = (width: number, height: number) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(width);
+  canvas.height = Math.ceil(height);
+  return canvas;
+};
 
-function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = url;
-  });
-}
-
-async function loadOnMainThread(dinoUrl: string, petUrl: string): Promise<DinoSprites> {
-  const [d, p] = await Promise.all([loadImage(dinoUrl), loadImage(petUrl)]);
-  await new Promise<void>((r) =>
-    typeof window.requestIdleCallback === "function"
-      ? window.requestIdleCallback(() => r(), { timeout: 300 })
-      : setTimeout(r, 0)
-  );
-  const mk = (w: number, h: number) => {
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    return c;
+/**
+ * Paints a plasma bolt once: white-hot head, cyan body, electric-blue halo and a
+ * tapering tail. The deep blue rim is what keeps it visible on the cream page.
+ * The head sits `PLASMA_PAD * thickness` in from the right edge.
+ */
+export const PLASMA_PAD = 4;
+export function bakePlasma(length: number, thickness: number): Bitmap {
+  const pad = PLASMA_PAD * thickness;
+  const canvas = canvasOf(length + pad * 2, pad * 2);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  const head = canvas.width - pad;
+  const layer = (radius: number, reach: number, rgb: string, alpha: number, glow: number) => {
+    const tail = head - length * reach;
+    const fade = ctx.createLinearGradient(tail, 0, head, 0);
+    fade.addColorStop(0, `rgba(${rgb}, 0)`);
+    fade.addColorStop(0.75, `rgba(${rgb}, ${alpha})`);
+    ctx.fillStyle = fade;
+    ctx.shadowColor = `rgba(${rgb}, ${alpha})`;
+    ctx.shadowBlur = glow;
+    ctx.beginPath();
+    ctx.moveTo(tail, pad);
+    ctx.quadraticCurveTo(head - radius * 2, pad - radius, head, pad - radius);
+    ctx.arc(head, pad, radius, -Math.PI / 2, Math.PI / 2);
+    ctx.quadraticCurveTo(head - radius * 2, pad + radius, tail, pad);
+    ctx.fill();
   };
-  const src = (img: HTMLImageElement) =>
-    Object.assign(img, { width: img.naturalWidth, height: img.naturalHeight });
-  return {
-    dino: cleanDino(src(d), mk) as HTMLCanvasElement,
-    pets: slicePets(src(p), mk) as HTMLCanvasElement[],
-  };
+  layer(thickness * 1.5, 1, "28, 96, 255", 0.6, thickness * 2.5);
+  layer(thickness * 1.1, 0.9, "38, 156, 255", 0.95, thickness * 1.5);
+  layer(thickness * 0.82, 0.7, "150, 232, 255", 1, thickness * 0.5);
+  layer(thickness * 0.58, 0.55, "255, 255, 255", 1, 0);
+  return canvas;
 }
 
-/** Loads and prepares the dino + pet sprites, off the main thread when possible. */
-export function loadDinoSprites(
-  dinoPath: string,
-  petPath: string
-): { promise: Promise<DinoSprites>; cancel: () => void } {
-  const dinoUrl = new URL(dinoPath, window.location.href).href;
-  const petUrl = new URL(petPath, window.location.href).href;
+const LIGHT = {
+  plasma: ["255, 255, 255", "150, 232, 255", "38, 140, 255"],
+  ember: ["255, 252, 230", "255, 206, 74", "255, 110, 20"],
+};
 
-  const canUseWorker =
-    typeof Worker !== "undefined" &&
-    typeof OffscreenCanvas !== "undefined" &&
-    typeof createImageBitmap === "function";
+/** A round glow: plasma for the dino's own shots, ember for danger. */
+export function bakeGlow(radius: number, kind: keyof typeof LIGHT): Bitmap {
+  const canvas = canvasOf(radius * 2, radius * 2);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  const [core, body, edge] = LIGHT[kind];
+  const glow = ctx.createRadialGradient(radius, radius, 0, radius, radius, radius);
+  glow.addColorStop(0, `rgba(${core}, 1)`);
+  glow.addColorStop(0.25, `rgba(${body}, 1)`);
+  glow.addColorStop(0.5, `rgba(${edge}, 0.6)`);
+  glow.addColorStop(1, `rgba(${edge}, 0)`);
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas;
+}
 
-  if (!canUseWorker) {
-    return { promise: loadOnMainThread(dinoUrl, petUrl), cancel: () => {} };
+/** The flash of a hit: an eight-pointed white star in a blue haze. */
+export function bakeStar(radius: number): Bitmap {
+  const canvas = bakeGlow(radius, "plasma");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  // Let the haze fade well before the tips of the star.
+  ctx.globalCompositeOperation = "destination-in";
+  const fade = ctx.createRadialGradient(radius, radius, 0, radius, radius, radius * 0.85);
+  fade.addColorStop(0.2, "rgba(0, 0, 0, 0.9)");
+  fade.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "#ffffff";
+  ctx.shadowColor = "rgba(28, 110, 255, 0.9)";
+  ctx.shadowBlur = radius * 0.16;
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const reach = radius * (i % 2 ? 0.16 : i % 4 ? 0.52 : 0.88), angle = (i / 16) * Math.PI * 2;
+    ctx.lineTo(radius + Math.cos(angle) * reach, radius + Math.sin(angle) * reach);
   }
+  ctx.fill();
+  return canvas;
+}
 
-  let worker: Worker | null = null;
-  let blobUrl: string | null = null;
-  const cleanup = () => {
-    worker?.terminate();
-    worker = null;
-    if (blobUrl) URL.revokeObjectURL(blobUrl);
-    blobUrl = null;
-  };
+// Lettering, three by five; each digit is one row, read as binary.
+const GLYPHS: Record<string, string> = {
+  "0": "75557", "1": "26227", "2": "71747", "3": "71717", "4": "55711", "5": "74717", "6": "74757", "7": "71122",
+  "8": "75757", "9": "75717", A: "25755", B: "65656", C: "34443", D: "65556", H: "55755", I: "72227", J: "11152", M: "57755", W: "55775", X: "55255", E: "74647", L: "44447", N: "65555", O: "75557", P: "65644",
+  R: "65655", S: "74717", T: "72222", U: "55557", V: "55552", Y: "55222", "+": "02720", "/": "11244", "^": "27222", "\u00b7": "00200", " ": "00000",
+};
 
-  const promise = new Promise<DinoSprites>((resolve, reject) => {
-    try {
-      blobUrl = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: "text/javascript" }));
-      worker = new Worker(blobUrl);
-    } catch {
-      cleanup();
-      loadOnMainThread(dinoUrl, petUrl).then(resolve, reject);
-      return;
+/** Paints a line of small pixel lettering once. */
+export function bakeText(text: string, cell: number, color: string): Bitmap {
+  const rows = [0, 1, 2, 3, 4].map((row) =>
+    [...text].map((c) => (+GLYPHS[c][row]).toString(2).padStart(3, "0").replace(/0/g, " ").replace(/1/g, "#")).join(" "));
+  return bake(rows, cell, color);
+}
+
+/** Draws a pixel grid once. `cell` is the size of one art pixel in device pixels. */
+export function bake(rows: string[], cell: number, color: string): Bitmap {
+  const canvas = document.createElement("canvas");
+  const columns = Math.max(...rows.map((row) => row.length));
+  canvas.width = Math.ceil(columns * cell);
+  canvas.height = Math.ceil(rows.length * cell);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  ctx.fillStyle = color;
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] === " ") continue;
+      // Snap both edges so neighbouring cells never leave a seam or overlap.
+      const left = Math.round(x * cell);
+      const top = Math.round(y * cell);
+      ctx.fillRect(left, top, Math.round((x + 1) * cell) - left, Math.round((y + 1) * cell) - top);
     }
-    worker.onmessage = (e: MessageEvent<{ dino?: ImageBitmap; pets?: ImageBitmap[]; error?: string }>) => {
-      cleanup();
-      if (e.data.error || !e.data.dino) {
-        // e.g. OffscreenCanvas 2D unsupported in workers — do it on the main thread
-        loadOnMainThread(dinoUrl, petUrl).then(resolve, reject);
-      } else {
-        resolve({ dino: e.data.dino, pets: e.data.pets ?? [] });
-      }
-    };
-    worker.onerror = () => {
-      cleanup();
-      loadOnMainThread(dinoUrl, petUrl).then(resolve, reject);
-    };
-    worker.postMessage({ dinoUrl, petUrl });
   });
+  return canvas;
+}
 
-  return { promise, cancel: cleanup };
+export async function loadSprite(name: string): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.src = `/sprites/runner/${name}.webp`;
+  await image.decode();
+  return image;
 }

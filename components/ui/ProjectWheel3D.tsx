@@ -2,9 +2,26 @@
 
 import React, { useRef, useEffect, useState, useCallback } from "react";
 import Image from "next/image";
-import { motion, AnimatePresence } from "framer-motion";
 import { Magnetic } from "@/components/ui/Magnetic";
 import { observeAnimationActivity } from "@/lib/animationActivity";
+
+/** The description with its key phrases set in orange, a touch heavier. */
+function HighlightedDesc({ text, phrases }: { text: string; phrases?: string[] }) {
+  if (!phrases?.length) return <>{text}</>;
+  const escaped = phrases.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const parts = text.split(new RegExp(`(${escaped.join("|")})`, "g"));
+  return (
+    <>
+      {parts.map((part, i) =>
+        phrases.includes(part) ? (
+          <span key={i} className="font-medium text-[#f26b1d]">{part}</span>
+        ) : (
+          part
+        )
+      )}
+    </>
+  );
+}
 
 /* ─── Types ─────────────────────────────────────────────────────────────────── */
 
@@ -13,6 +30,8 @@ export interface ProjectWheelItem {
   title: string;
   cat?: string;
   desc?: string;
+  /** Phrases in desc to pick out in orange. */
+  highlights?: string[];
   tags?: string[];
   github?: string;
   link?: string;
@@ -28,17 +47,26 @@ export interface ProjectWheel3DProps {
 
 /* ─── Faceted Curved Project Card ──────────────────────────────────────────── */
 /*
- * Each card is divided into FACETS wide vertical segments with progressive
- * rotation angles. The center segment faces the camera; outer segments bend
- * away with increasing angles, forming a faceted curved glass display.
- * The image is laminated inside a thick liquid-glass slab:
- *   glass front → project image → glass back + visible 3D edge thickness.
+ * Each card is three vertical strips of its screenshot, the outer two bent
+ * away, so it reads as a curved glass display. The glass shine and rim are
+ * painted on the strips themselves: every card is only three 3D surfaces plus
+ * its title, where it used to be about twenty-five (back, front, top, bottom
+ * and side planes per strip, and floating glows). That kept the browser busy
+ * compositing 500+ layers, and the planes cutting through each other flickered.
+ *
+ * Fading is done on the strips, never on the 3D wrapper: opacity on an
+ * element with preserve-3d flattens it, which made cards jump when a project
+ * was opened.
  */
 
 const FACETS = 3;
-const GLASS_DEPTH = 10; // half-thickness in px; total slab depth = 20px
 // Progressive Y-rotation per facet: center flat, edges bend away
 const FACET_ROTATIONS = [-12, 0, 12];
+const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
+/** How far an opened card comes forward, in px. */
+const FOCUS_LIFT = 120;
+/** The other cards fade right out while one is open, so nothing shows behind its details. */
+const DIMMED = 0;
 
 /** Compute facet center (x, z) so adjacent facets connect edge-to-edge. */
 function computeFacetCenters(segW: number) {
@@ -70,420 +98,132 @@ function computeFacetCenters(segW: number) {
   return FACET_ROTATIONS.map((rot, i) => ({ x: cx[i], z: cz[i], rot }));
 }
 
-function CurvedProjectCard({
+const CurvedProjectCard = React.memo(function CurvedProjectCard({
   item,
   cardWidth,
   cardHeight,
   isFocused,
+  dimmed,
 }: {
   item: ProjectWheelItem;
   cardWidth: number;
   cardHeight: number;
   isFocused: boolean;
+  dimmed: boolean;
 }) {
   const segW = cardWidth / FACETS;
   const facets = React.useMemo(() => computeFacetCenters(segW), [segW]);
+  const mid = Math.floor(FACETS / 2);
+  const fade = `opacity 0.6s ${EASE}`;
 
   return (
     <div
       className="relative cursor-pointer"
-      style={{
-        width: `${cardWidth}px`,
-        height: `${cardHeight}px`,
-        transformStyle: "preserve-3d",
-      }}
+      style={{ width: `${cardWidth}px`, height: `${cardHeight}px`, transformStyle: "preserve-3d" }}
     >
-      {/* ═══ FACETED LIQUID-GLASS SLAB ═══
-           Glass Back → Image Inside → Glass Front + 3D Thickness Edges */}
-
-      {/* ── Ambient outer glow (behind everything) ── */}
-      <div
-        className="absolute pointer-events-none rounded-[28px]"
-        style={{
-          inset: "-18px",
-          transform: "translateZ(-22px)",
-          background: `radial-gradient(
-            ellipse at 50% 40%,
-            rgba(255, 180, 120, 0.07) 0%,
-            rgba(255, 138, 61, 0.035) 40%,
-            transparent 70%
-          )`,
-          boxShadow: "0 0 70px rgba(255,138,61,0.05), 0 30px 90px rgba(0,0,0,0.10)",
-        }}
-      />
-
-      {/* ── Per-facet panel stack ── */}
       {facets.map((f, i) => {
         const isFirst = i === 0;
         const isLast = i === FACETS - 1;
-        const edgeR = isFirst
-          ? "16px 0 0 16px"
-          : isLast
-          ? "0 16px 16px 0"
-          : "0";
-
+        const x = isFocused ? (i - mid) * segW - segW / 2 : f.x - segW / 2;
+        const z = isFocused ? 0 : f.z;
+        const rot = isFocused ? 0 : f.rot;
         return (
-          <motion.div
+          <div
             key={i}
-            className="absolute top-0"
-            initial={false}
-            animate={{
-              x: isFocused ? (i - Math.floor(FACETS / 2)) * segW - segW / 2 : f.x - segW / 2,
-              z: isFocused ? 0 : f.z,
-              rotateY: isFocused ? 0 : f.rot,
-            }}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            className="absolute top-0 overflow-hidden"
             style={{
               width: `${segW + 1.5}px`,
               height: "100%",
               left: "50%",
-              transformStyle: "preserve-3d",
+              borderRadius: isFirst ? "16px 0 0 16px" : isLast ? "0 16px 16px 0" : "0",
+              transform: `translate3d(${x}px, 0, ${z}px) rotateY(${rot}deg)`,
+              opacity: dimmed ? DIMMED : 1,
+              transition: `transform 0.8s ${EASE}, ${fade}`,
+              backfaceVisibility: "hidden",
+              background: "#1a1612",
             }}
           >
-            {/* Glass Back Surface */}
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                borderRadius: edgeR,
-                transform: `translateZ(${-GLASS_DEPTH}px)`,
-                background: `linear-gradient(180deg,
-                  rgba(255,245,230,0.06) 0%,
-                  rgba(220,180,140,0.04) 50%,
-                  rgba(200,150,100,0.07) 100%)`,
-                boxShadow: "inset 0 0 10px rgba(255,200,150,0.03)",
-              }}
-            />
-
-            {/* Project Image — clean, no overlays */}
-            <div
-              className="absolute inset-0 overflow-hidden"
-              style={{ borderRadius: edgeR }}
-            >
-              <div
-                className="absolute top-0 h-full"
-                style={{
-                  width: `${cardWidth}px`,
-                  left: `${-i * segW}px`,
-                }}
-              >
-                <Image src={item.src} alt={i === 0 ? item.title : ""} fill
-                  sizes="(max-width: 767px) 280px, (max-width: 1904px) 42vw, 800px"
-                  className="object-fill" />
-              </div>
+            {/* This strip's slice of the screenshot */}
+            <div className="absolute top-0 h-full" style={{ width: `${cardWidth}px`, left: `${-i * segW}px` }}>
+              <Image
+                src={item.src}
+                alt={i === 0 ? item.title : ""}
+                fill
+                loading="eager"
+                draggable={false}
+                sizes="(max-width: 767px) 280px, (max-width: 1904px) 42vw, 800px"
+                className="object-fill"
+              />
             </div>
-
-            {/* Glass Front Surface */}
+            {/* Glass: a shine across the top, a warm rim below, a light edge all round */}
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
-                borderRadius: edgeR,
-                transform: `translateZ(${GLASS_DEPTH}px)`,
+                borderRadius: "inherit",
                 background: `linear-gradient(175deg,
-                  rgba(255,255,255,0.09) 0%,
-                  rgba(255,255,255,0.025) 18%,
+                  rgba(255,255,255,0.10) 0%,
+                  rgba(255,255,255,0.03) 18%,
                   transparent 40%,
-                  transparent 70%,
-                  rgba(255,225,195,0.02) 88%,
-                  rgba(255,200,150,0.05) 100%)`,
+                  transparent 78%,
+                  rgba(255,200,150,0.06) 100%)`,
+                boxShadow: `inset 0 1px 0 rgba(255,255,255,0.35),
+                  inset 0 -2px 0 rgba(200,140,80,0.28)${isFirst ? ", inset 1px 0 0 rgba(255,230,205,0.35)" : ""}${isLast ? ", inset -1px 0 0 rgba(255,230,205,0.35)" : ""}`,
               }}
             />
-
-            {/* Top thickness edge — shows glass depth from above */}
-            <div
-              className="absolute pointer-events-none"
-              style={{
-                width: `${segW + 1.5}px`,
-                height: `${GLASS_DEPTH * 2}px`,
-                left: 0,
-                top: `${-GLASS_DEPTH}px`,
-                transformOrigin: "50% 50%",
-                transform: "rotateX(90deg)",
-                borderRadius:
-                  isFirst ? "8px 0 0 0" : isLast ? "0 8px 0 0" : "0",
-                background: `linear-gradient(180deg,
-                  rgba(255,255,255,0.18) 0%,
-                  rgba(255,245,230,0.10) 35%,
-                  rgba(255,220,190,0.06) 65%,
-                  rgba(200,160,120,0.03) 100%)`,
-                boxShadow: "inset 0 1px 0 rgba(255,255,255,0.25)",
-              }}
-            />
-
-            {/* Bottom thickness edge — warm copper tone */}
-            <div
-              className="absolute pointer-events-none"
-              style={{
-                width: `${segW + 1.5}px`,
-                height: `${GLASS_DEPTH * 2}px`,
-                left: 0,
-                bottom: `${-GLASS_DEPTH}px`,
-                transformOrigin: "50% 50%",
-                transform: "rotateX(90deg)",
-                borderRadius:
-                  isFirst ? "0 0 0 8px" : isLast ? "0 0 8px 0" : "0",
-                background: `linear-gradient(0deg,
-                  rgba(200,140,80,0.22) 0%,
-                  rgba(255,180,120,0.14) 30%,
-                  rgba(255,220,190,0.07) 65%,
-                  rgba(255,245,235,0.03) 100%)`,
-                boxShadow: "0 4px 12px rgba(180,120,60,0.08)",
-              }}
-            />
-
-            {/* Left outer glass edge (first facet only) */}
-            {isFirst && (
-              <div
-                className="absolute pointer-events-none"
-                style={{
-                  width: `${GLASS_DEPTH * 2}px`,
-                  height: "100%",
-                  left: `${-GLASS_DEPTH}px`,
-                  top: 0,
-                  transformOrigin: "50% 50%",
-                  transform: "rotateY(-90deg)",
-                  borderRadius: "12px 0 0 12px",
-                  background: `linear-gradient(90deg,
-                    rgba(255,220,190,0.20) 0%,
-                    rgba(255,200,150,0.12) 30%,
-                    rgba(200,160,120,0.05) 70%,
-                    rgba(180,140,100,0.02) 100%)`,
-                  boxShadow: `
-                    inset 0 2px 4px rgba(255,255,255,0.18),
-                    inset 0 -2px 6px rgba(200,140,80,0.10),
-                    0 0 8px rgba(255,180,120,0.05)`,
-                }}
-              />
-            )}
-
-            {/* Right outer glass edge (last facet only) */}
-            {isLast && (
-              <div
-                className="absolute pointer-events-none"
-                style={{
-                  width: `${GLASS_DEPTH * 2}px`,
-                  height: "100%",
-                  right: `${-GLASS_DEPTH}px`,
-                  top: 0,
-                  transformOrigin: "50% 50%",
-                  transform: "rotateY(90deg)",
-                  borderRadius: "0 12px 12px 0",
-                  background: `linear-gradient(-90deg,
-                    rgba(255,220,190,0.20) 0%,
-                    rgba(255,200,150,0.12) 30%,
-                    rgba(200,160,120,0.05) 70%,
-                    rgba(180,140,100,0.02) 100%)`,
-                  boxShadow: `
-                    inset 0 2px 4px rgba(255,255,255,0.18),
-                    inset 0 -2px 6px rgba(200,140,80,0.10),
-                    0 0 8px rgba(255,180,120,0.05)`,
-                }}
-              />
-            )}
-
-            {/* ── Curved Title Text Below Card (Fades out when focused) ── */}
-            <motion.div
-              className="absolute top-full left-0 overflow-hidden pointer-events-none mt-6 md:mt-8"
-              initial={false}
-              animate={{ opacity: isFocused ? 0 : 1 }}
-              transition={{ duration: 0.3 }}
-              style={{
-                width: `${segW + 1.5}px`,
-                height: "60px",
-                transform: `translateZ(${GLASS_DEPTH}px)`,
-              }}
-            >
-              <div
-                className="absolute top-0 flex flex-col items-center justify-start"
-                style={{
-                  width: `${cardWidth}px`,
-                  left: `${-i * segW}px`,
-                }}
-              >
-                <h3 className="font-researcher text-[14px] md:text-[18px] font-black uppercase tracking-[0.25em] text-[#f2ece1] dark:text-[#f2ece1] light:text-[#1a1612] transition-colors group-hover:text-[#ff8a3d] drop-shadow-[0_0_10px_rgba(255,138,61,0.3)]">
-                  {item.title}
-                </h3>
-                {item.cat && (
-                  <p className="mt-1.5 font-syne text-[10px] md:text-[12px] font-bold uppercase tracking-[0.1em] text-[#ff8a3d]/80">
-                    {item.cat}
-                  </p>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
+          </div>
         );
       })}
 
-      {/* ── Floating specular highlight (in front, no image interference) ── */}
+      {/* Title under the card, in one piece; hidden while the card is open */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 rounded-t-2xl"
-        style={{
-          height: "35%",
-          transform: `translateZ(${GLASS_DEPTH + 3}px)`,
-          background:
-            "linear-gradient(to bottom, rgba(255,255,255,0.05) 0%, transparent 100%)",
-        }}
-      />
-
-      {/* ── Subtle orange edge reflections (float in front of glass) ── */}
-      <div
-        className="pointer-events-none absolute top-0 bottom-0 left-0 rounded-l-2xl"
-        style={{
-          width: "28px",
-          transform: `translateZ(${GLASS_DEPTH + 2}px)`,
-          background:
-            "linear-gradient(to right, rgba(255,160,80,0.06) 0%, rgba(255,138,61,0.02) 50%, transparent 100%)",
-        }}
-      />
-      <div
-        className="pointer-events-none absolute top-0 bottom-0 right-0 rounded-r-2xl"
-        style={{
-          width: "28px",
-          transform: `translateZ(${GLASS_DEPTH + 2}px)`,
-          background:
-            "linear-gradient(to left, rgba(255,160,80,0.06) 0%, rgba(255,138,61,0.02) 50%, transparent 100%)",
-        }}
-      />
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-2xl"
-        style={{
-          height: "36px",
-          transform: `translateZ(${GLASS_DEPTH + 2}px)`,
-          background:
-            "linear-gradient(to top, rgba(200,140,80,0.12) 0%, rgba(255,180,120,0.04) 60%, transparent 100%)",
-        }}
-      />
-
-      {/* ── Flat Title & Buttons (Fades in when focused) ── */}
-      <motion.div
-        className="absolute z-40 flex flex-col pointer-events-auto md:top-[12%] md:right-full md:mr-8 md:w-[280px] md:items-end md:text-right max-md:top-[calc(100%+24px)] max-md:left-1/2 max-md:-translate-x-1/2 max-md:w-[280px] max-md:items-center max-md:text-center"
-        initial={false}
-        animate={{ opacity: isFocused ? 1 : 0, x: isFocused ? 0 : 20 }}
-        transition={{ duration: 0.5, delay: isFocused ? 0.2 : 0, ease: [0.16, 1, 0.3, 1] }}
-        style={{
-          transform: `translateZ(${GLASS_DEPTH + 30}px)`,
-          pointerEvents: isFocused ? "auto" : "none",
-        }}
-        onPointerDown={(e) => e.stopPropagation()}
-        onPointerUp={(e) => e.stopPropagation()}
-        onClick={(e) => e.stopPropagation()}
+        className="pointer-events-none absolute left-0 top-full mt-6 flex w-full flex-col items-center md:mt-8"
+        style={{ opacity: isFocused ? 0 : dimmed ? DIMMED : 1, transition: fade }}
       >
-        <h3 className="font-researcher text-[18px] md:text-[24px] font-black uppercase tracking-[0.25em] text-[#f2ece1] dark:text-[#f2ece1] light:text-[#1a1612] drop-shadow-[0_0_15px_rgba(255,138,61,0.35)] leading-tight">
+        <h3 className="font-researcher text-[14px] md:text-[18px] font-black uppercase tracking-[0.25em] text-[#f2ece1] dark:text-[#f2ece1] light:text-[#1a1612] drop-shadow-[0_0_10px_rgba(255,138,61,0.3)]">
           {item.title}
         </h3>
         {item.cat && (
-          <p className="mt-2 font-syne text-[11px] md:text-[13px] font-bold uppercase tracking-[0.15em] text-[#ff8a3d]">
+          <p className="mt-1.5 font-syne text-[10px] md:text-[12px] font-bold uppercase tracking-[0.1em] text-[#ff8a3d]/80">
             {item.cat}
           </p>
         )}
-        <div
-          className="mt-5 flex flex-col max-md:flex-row gap-3 items-end max-md:items-center max-md:justify-center"
-          onPointerDown={(e) => e.stopPropagation()}
-          onPointerUp={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {item.link && (
-            <Magnetic strength={0.3}>
-              <a
-                href={item.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="glass-btn-black relative z-50 inline-flex items-center gap-2 rounded-full px-6 py-2.5 font-researcher text-[9px] md:text-[10px] uppercase tracking-widest cursor-pointer select-auto"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                }}
-                onPointerUp={(e) => {
-                  e.stopPropagation();
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (item.link) {
-                    window.open(item.link, "_blank", "noopener,noreferrer");
-                    e.preventDefault();
-                  }
-                }}
-              >
-                Vercel / Live
-              </a>
-            </Magnetic>
-          )}
-          {item.github && (
-            <Magnetic strength={0.3}>
-              <a
-                href={item.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="glass-btn-white relative z-50 inline-flex items-center gap-2 rounded-full px-6 py-2.5 font-researcher text-[9px] md:text-[10px] uppercase tracking-widest cursor-pointer select-auto"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                }}
-                onPointerUp={(e) => {
-                  e.stopPropagation();
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (item.github) {
-                    window.open(item.github, "_blank", "noopener,noreferrer");
-                    e.preventDefault();
-                  }
-                }}
-              >
-                GitHub
-              </a>
-            </Magnetic>
-          )}
-        </div>
-      </motion.div>
-
-      {/* (Text overlay and bottom shadow removed since title is now below the card) */}
+      </div>
     </div>
   );
+});
+
+/** Opens a link in a new tab without the click reaching the wheel. */
+function stop(e: React.SyntheticEvent) {
+  e.stopPropagation();
 }
 
 
 /* ─── Main Wheel Component ──────────────────────────────────────────────────── */
 
 const glassStyles = `
-  .glass-btn-black {
-    cursor: pointer;
-    color: #bd6a2b;
-    background: linear-gradient(180deg, rgba(40,40,40,0.85) 0%, rgba(15,15,15,0.95) 100%);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(0,0,0,0.8);
-    border-top: 1px solid rgba(255,255,255,0.25);
-    box-shadow: 
-      inset 0 1px 1px rgba(255,255,255,0.25),
-      inset 0 -2px 6px rgba(0,0,0,0.8),
-      0 6px 0px rgba(10,10,10,0.95),
-      0 6px 4px rgba(255,138,61,0.15),
-      0 14px 20px rgba(0,0,0,0.5),
-      0 0 15px rgba(255,138,61,0.15);
-    text-shadow: 0 0 4px rgba(255,138,61,0.2);
-    transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1), text-shadow 0.25s, color 0.25s, background 0.3s;
-    margin-bottom: 6px;
+  /* Opening a project: its name, category, description and buttons each fade
+     in, rise and come into focus one after another. Closing plays it in
+     reverse, faster. --i is each piece's place in the order (0-3).
+     Keyframes, not transitions: the pieces first render already open, and a
+     transition has no earlier state to start from. */
+  @keyframes pw-in {
+    from { opacity: 0; transform: translate3d(0, 14px, 0); filter: blur(6px); }
+    to   { opacity: 1; transform: none; filter: blur(0); }
   }
-  .glass-btn-black:hover {
-    color: #ffebd6;
-    background: linear-gradient(180deg, rgba(50,50,50,0.9) 0%, rgba(20,20,20,0.98) 100%);
-    border-top: 1px solid rgba(255,255,255,0.35);
-    box-shadow: 
-      inset 0 1px 2px rgba(255,255,255,0.4),
-      inset 0 -2px 6px rgba(0,0,0,0.8),
-      0 6px 0px rgba(10,10,10,0.95),
-      0 6px 6px rgba(255,138,61,0.25),
-      0 16px 25px rgba(255,138,61,0.1),
-      0 0 35px rgba(255,138,61,0.6);
-    text-shadow: 0 0 12px rgba(255,138,61,1), 0 0 20px rgba(255,138,61,0.8);
+  @keyframes pw-out {
+    from { opacity: 1; transform: none; filter: blur(0); }
+    to   { opacity: 0; transform: translate3d(0, -8px, 0); filter: blur(4px); }
   }
-  .glass-btn-black:active {
-    transform: translateY(6px);
-    box-shadow: 
-      inset 0 1px 1px rgba(255,255,255,0.15),
-      inset 0 -1px 4px rgba(0,0,0,0.9),
-      0 0px 0px rgba(10,10,10,0.95),
-      0 0px 0px rgba(255,138,61,0.15),
-      0 4px 10px rgba(0,0,0,0.4),
-      0 0 20px rgba(255,138,61,0.4);
+  [data-open="true"] .pw-item {
+    animation: pw-in 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(280ms + var(--i, 0) * 110ms);
+  }
+  [data-open="false"] .pw-item {
+    animation: pw-out 0.3s cubic-bezier(0.4, 0, 1, 1) both;
+    animation-delay: calc((3 - var(--i, 0)) * 45ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-open="true"] .pw-item, [data-open="false"] .pw-item { animation-duration: 0.01s; animation-delay: 0s; }
   }
 
   .glass-btn-white {
@@ -501,7 +241,9 @@ const glassStyles = `
       0 6px 4px rgba(255,255,255,0.3),
       0 14px 20px rgba(0,0,0,0.15),
       0 0 15px rgba(255,255,255,0.4);
-    text-shadow: none;
+    /* A tight black halo thickens the thin letters so they read as solid black */
+    font-weight: 700;
+    text-shadow: 0 0 1px rgba(0,0,0,0.9), 0 0 5px rgba(0,0,0,0.35);
     transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1), text-shadow 0.25s, color 0.25s, background 0.3s;
     margin-bottom: 6px;
   }
@@ -530,7 +272,7 @@ const glassStyles = `
   }
 
   /* Reflection highlights */
-  .glass-btn-black::before, .glass-btn-white::before {
+  .glass-btn-white::before {
     content: '';
     position: absolute;
     top: 0;
@@ -576,7 +318,7 @@ export function ProjectWheel3D({
     const val = targetChord / (2 * radius);
     const idealTheta = 2 * Math.asin(Math.min(val, 1)) * (180 / Math.PI);
     const idealCount = Math.max(items.length, Math.round(360 / idealTheta));
-    
+
     let arr = [...items];
     while (arr.length < idealCount) {
       arr = [...arr, ...items];
@@ -600,10 +342,15 @@ export function ProjectWheel3D({
   const dragStartRotation = useRef(0);
   const lastInteraction = useRef(0);
   const cylinderRef = useRef<HTMLDivElement>(null);
+  const focusedRef = useRef<number | null>(null);
 
   /* ── Focused project ───────────────────────────────────────────────────── */
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
-  const [frozenAngle, setFrozenAngle] = useState<number>(0);
+  // The panel keeps showing the last project while it fades out.
+  const [shownIndex, setShownIndex] = useState<number | null>(null);
+  useEffect(() => {
+    focusedRef.current = focusedIndex;
+  }, [focusedIndex]);
 
   /* ── Animation loop — direct DOM writes, zero React re-renders ─────── */
   useEffect(() => {
@@ -613,9 +360,11 @@ export function ProjectWheel3D({
     const FRICTION = 0.94;
     // Velocity threshold below which we stop applying momentum
     const VEL_EPSILON = 0.01;
+    // A card further round than this is off the edge of the screen (or behind).
+    const VISIBLE_ANGLE = 80;
+    const shown: boolean[] = [];
 
     const tick = (time: number) => {
-      
       if (!lastTime.current) lastTime.current = time;
       const rawDt = (time - lastTime.current) / 1000;
       const dt = Math.min(rawDt, 0.05); // cap at 50ms to prevent jumps
@@ -625,7 +374,7 @@ export function ProjectWheel3D({
       if (
         autoRotate &&
         !isDragging.current &&
-        focusedIndex === null &&
+        focusedRef.current === null &&
         performance.now() - lastInteraction.current > 1500
       ) {
         targetRotation.current -= autoSpeed * dt;
@@ -643,36 +392,26 @@ export function ProjectWheel3D({
       // Frame-rate-independent exponential interpolation
       const frameSmoothing = 1 - Math.pow(1 - SMOOTHING, dt * 60);
       const diff = targetRotation.current - rotationRef.current;
-      rotationRef.current += diff * frameSmoothing;
+      const settled = Math.abs(diff) < 0.0005;
+      if (settled) rotationRef.current = targetRotation.current;
+      else rotationRef.current += diff * frameSmoothing;
 
-      // Direct DOM write — no React setState, no VDOM diff
-      if (cylinderRef.current) {
-        cylinderRef.current.style.transform = `
-          translate(-50%, -50%)
-          translateZ(-${radius}px)
-          rotateY(${rotationRef.current}deg)
-        `;
-        
-        // GPU Culling: Hide cards facing away from the camera to avoid compositing 140+ facets
-        const children = cylinderRef.current.children;
-        const total = children.length;
-        if (total > 0) {
-          const step = 360 / total;
-          for (let i = 0; i < total; i++) {
-            const card = children[i] as HTMLElement;
-            const cardAngle = i * step;
-            let absAngle = (rotationRef.current + cardAngle) % 360;
-            if (absAngle < 0) absAngle += 360;
-            if (absAngle > 180) absAngle -= 360;
-            
-            // Visible only if within 100 degrees of the front (camera is 0)
-            const cardVisible = Math.abs(absAngle) < 100;
-            const visStr = cardVisible ? "visible" : "hidden";
-            
-            // Only update DOM if changed to prevent style recalculation thrashing
-            if (card.style.visibility !== visStr) {
-              card.style.visibility = visStr;
-            }
+      // Direct DOM write — only when the wheel actually moved
+      const cylinder = cylinderRef.current;
+      if (cylinder && !settled) {
+        cylinder.style.transform = `translate(-50%, -50%) translateZ(-${radius}px) rotateY(${rotationRef.current}deg)`;
+
+        // Cards facing away or off screen are not drawn at all.
+        const children = cylinder.children;
+        const step = 360 / children.length;
+        for (let i = 0; i < children.length; i++) {
+          let angle = (rotationRef.current + i * step) % 360;
+          if (angle < 0) angle += 360;
+          if (angle > 180) angle -= 360;
+          const visible = Math.abs(angle) < VISIBLE_ANGLE;
+          if (shown[i] !== visible) {
+            shown[i] = visible;
+            (children[i] as HTMLElement).style.visibility = visible ? "visible" : "hidden";
           }
         }
       }
@@ -690,11 +429,13 @@ export function ProjectWheel3D({
       stopObserving();
       cancelAnimationFrame(rafRef.current);
     };
-  }, [autoRotate, autoSpeed, focusedIndex, radius]);
+  }, [autoRotate, autoSpeed, radius, count]);
+
+  const close = useCallback(() => setFocusedIndex(null), []);
 
   /* ── Pointer handlers with velocity tracking ───────────────────────────── */
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
-    if (focusedIndex !== null) {
+    if (focusedRef.current !== null) {
       setFocusedIndex(null);
       return;
     }
@@ -705,8 +446,7 @@ export function ProjectWheel3D({
     dragPrevX.current = e.clientX;
     dragStartRotation.current = targetRotation.current;
     lastInteraction.current = performance.now();
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-  }, [focusedIndex]);
+  }, []);
 
   const handlePointerMove = useCallback((e: React.PointerEvent) => {
     if (!isDragging.current) return;
@@ -725,47 +465,70 @@ export function ProjectWheel3D({
     // Momentum continues via velocityRef in the animation loop
   }, []);
 
+  // Only a sideways swipe turns the wheel. Scrolling the page past it used to
+  // spin it as well, while the page moved.
   const handleWheel = useCallback((e: React.WheelEvent) => {
-    targetRotation.current -= e.deltaY * 0.06;
-    velocityRef.current = 0; // reset momentum on scroll
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    targetRotation.current -= e.deltaX * 0.06;
+    velocityRef.current = 0;
     lastInteraction.current = performance.now();
   }, []);
 
   const handleCardClick = useCallback(
     (index: number) => {
       if (wasDragged.current) return;
-      
-      // If ANY card is already focused, do not open a new one. 
+
+      // If ANY card is already focused, do not open a new one.
       // The onPointerDown handler on the container will handle dismissing it.
-      if (focusedIndex !== null) {
-        if (focusedIndex === index) {
-          setFocusedIndex(null);
-        }
+      if (focusedRef.current !== null) {
+        if (focusedRef.current === index) setFocusedIndex(null);
         return;
       }
-      
+
       velocityRef.current = 0; // kill momentum on click
-      
+
       // Calculate the angle needed to center this card
-      const cardAngle = index * angleStep;
-      const targetAngle = -cardAngle;
-      
+      const targetAngle = -index * angleStep;
+
       // Find the shortest path to the target angle to prevent spinning the long way around
       const current = targetRotation.current;
       let diff = (targetAngle - current) % 360;
       if (diff > 180) diff -= 360;
       else if (diff < -180) diff += 360;
-      
+
       targetRotation.current = current + diff;
-      
+
       lastInteraction.current = performance.now();
       setFocusedIndex(index);
+      setShownIndex(index);
     },
-    [focusedIndex, angleStep]
+    [angleStep]
   );
+
+  // Escape closes an open project.
+  useEffect(() => {
+    if (focusedIndex === null) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [focusedIndex, close]);
 
   /* ── Camera ────────────────────────────────────────────────────────────── */
   const perspective = isMobile ? 1200 : 1800;
+  // The open card's size on screen, and where that leaves room for its details.
+  const openWidth = (cardWidth * perspective) / (perspective - FOCUS_LIFT);
+  const openHeight = (cardHeight * perspective) / (perspective - FOCUS_LIFT);
+  // Space on each side of the open card. The details column (left) and the
+  // description (right) sit PANEL_GAP away from it and grow to fill it; the
+  // right column also keeps ~100px clear of the fixed social dock.
+  const PANEL_GAP = 56;
+  const sideRoom = dims.w / 2 - openWidth / 2;
+  const panelWidth = Math.min(380, sideRoom - PANEL_GAP - 24);
+  const descWidth = Math.min(340, sideRoom - PANEL_GAP - 100);
+  const panelBeside = !isMobile && panelWidth >= 240;
+  const descBeside = panelBeside && descWidth >= 240;
+  const open = focusedIndex !== null;
+  const panel = shownIndex !== null ? displayItems[shownIndex] : null;
 
   return (
     <div className="relative w-full">
@@ -775,10 +538,10 @@ export function ProjectWheel3D({
         className="relative mx-auto select-none py-10"
         style={{
           width: "100%",
-          height: `${cardHeight + (isMobile ? 260 : 200)}px`,
+          height: `${cardHeight + (isMobile || !panelBeside ? 260 : 200)}px`,
           perspective: `${perspective}px`,
           perspectiveOrigin: "50% 50%",
-          cursor: isDragging.current ? "grabbing" : "grab",
+          cursor: "grab",
           touchAction: "pan-y",
         }}
         onPointerDown={handlePointerDown}
@@ -789,11 +552,8 @@ export function ProjectWheel3D({
         onWheel={handleWheel}
       >
         {/* Click anywhere on the container background to reset focus */}
-        <div 
-          className="absolute inset-0 z-0" 
-          onClick={() => setFocusedIndex(null)}
-        />
-        
+        <div className="absolute inset-0 z-0" onClick={close} />
+
         {/* Rotating cylinder — transform driven by rAF via ref, not React state */}
         <div
           ref={cylinderRef}
@@ -803,45 +563,27 @@ export function ProjectWheel3D({
             height: 0,
             transformStyle: "preserve-3d",
             willChange: "transform",
-            transform: `
-              translate(-50%, -50%)
-              translateZ(-${radius}px)
-              rotateY(0deg)
-            `,
+            transform: `translate(-50%, -50%) translateZ(-${radius}px) rotateY(0deg)`,
           }}
         >
-
-          {/* ── Curved Project Cards ─────────────────────────────────── */}
           {displayItems.map((item, i) => {
-            const cardAngle = i * angleStep;
             const isFocused = focusedIndex === i;
-
             return (
-              <motion.div
+              <div
                 key={i}
                 className="absolute"
-                initial={false}
-                animate={{
-                  transform: isFocused 
-                    ? `rotateY(${cardAngle}deg) translateZ(${radius + 120}px) scale(1.1)`
-                    : `rotateY(${cardAngle}deg) translateZ(${radius}px) scale(1)`,
-                  opacity: focusedIndex !== null && !isFocused ? 0.25 : 1,
-                }}
-                transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
                 style={{
                   width: `${cardWidth}px`,
                   height: `${cardHeight}px`,
                   left: `${-cardWidth / 2}px`,
                   top: `${-cardHeight / 2}px`,
                   transformStyle: "preserve-3d",
-                  backfaceVisibility: "hidden" as any,
-                  zIndex: isFocused ? 50 : 1,
-                  pointerEvents: focusedIndex !== null && !isFocused ? "none" : "auto",
+                  transform: `rotateY(${i * angleStep}deg) translateZ(${radius + (isFocused ? FOCUS_LIFT : 0)}px)`,
+                  transition: `transform 0.8s ${EASE}`,
+                  pointerEvents: open && !isFocused ? "none" : "auto",
                 }}
                 onPointerDown={(e) => {
-                  if (isFocused) {
-                    e.stopPropagation();
-                  }
+                  if (isFocused) e.stopPropagation();
                 }}
                 onClick={(e) => {
                   e.stopPropagation(); // prevent background click from triggering
@@ -853,11 +595,121 @@ export function ProjectWheel3D({
                   cardWidth={cardWidth}
                   cardHeight={cardHeight}
                   isFocused={isFocused}
+                  dimmed={open && !isFocused}
                 />
-              </motion.div>
+              </div>
             );
           })}
         </div>
+
+        {/* ── The open project's details: ordinary, sharp text beside the card ── */}
+        <div
+          className={`absolute z-40 flex flex-col ${panelBeside ? "items-end text-right" : "items-center text-center"}`}
+          style={{
+            width: panelBeside ? `${panelWidth}px` : "min(320px, 90%)",
+            ...(panelBeside
+              ? { top: "50%", right: `calc(50% + ${openWidth / 2 + PANEL_GAP}px)` }
+              : { top: `calc(50% + ${openHeight / 2 + 18}px)`, left: "50%" }),
+            transform: panelBeside ? "translateY(-50%)" : "translateX(-50%)",
+            visibility: open ? "visible" : "hidden",
+            // Stays visible until the pieces inside have faded out.
+            transition: open ? "visibility 0s" : "visibility 0s 0.45s",
+            pointerEvents: open ? "auto" : "none",
+          }}
+          onPointerDown={stop}
+          onPointerUp={stop}
+          onClick={stop}
+          aria-hidden={!open}
+          data-open={open}
+        >
+          {panel && (
+            <>
+              <h3 style={{ "--i": 0 } as React.CSSProperties} className="pw-item font-researcher text-[18px] md:text-[26px] font-black uppercase tracking-[0.25em] text-[#f2ece1] dark:text-[#f2ece1] light:text-[#1a1612] drop-shadow-[0_0_15px_rgba(255,138,61,0.35)] leading-tight">
+                {panel.title}
+              </h3>
+              {panel.cat && (
+                <p style={{ "--i": 1 } as React.CSSProperties} className="pw-item mt-2 font-syne text-[12px] md:mt-3 md:text-[18px] font-bold uppercase tracking-[0.15em] text-[#ff8a3d]">
+                  {panel.cat}
+                </p>
+              )}
+              {panel.desc && !descBeside && (
+                <p style={{ "--i": 2 } as React.CSSProperties} className="pw-item mt-3 line-clamp-3 font-syne text-[13px] md:text-[15px] leading-relaxed text-[#3a322b]">
+                  <HighlightedDesc text={panel.desc} phrases={panel.highlights} />
+                </p>
+              )}
+              <div style={{ "--i": 3 } as React.CSSProperties} className={`pw-item mt-5 md:mt-7 flex gap-3 ${panelBeside ? "flex-col items-end" : "flex-row items-center justify-center"}`}>
+                {panel.link && !descBeside && (
+                  <Magnetic strength={0.3}>
+                    <a
+                      href={panel.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      tabIndex={open ? 0 : -1}
+                      className="glass-btn-white relative z-50 inline-flex items-center gap-2 rounded-full px-6 py-2.5 md:px-8 md:py-3 font-researcher text-[9px] md:text-[12px] uppercase tracking-widest cursor-pointer select-auto"
+                    >
+                      Vercel / Live
+                    </a>
+                  </Magnetic>
+                )}
+                {panel.github && (
+                  <Magnetic strength={0.3}>
+                    <a
+                      href={panel.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      tabIndex={open ? 0 : -1}
+                      className="glass-btn-white relative z-50 inline-flex items-center gap-2 rounded-full px-6 py-2.5 md:px-8 md:py-3 font-researcher text-[9px] md:text-[12px] uppercase tracking-widest cursor-pointer select-auto"
+                    >
+                      GitHub
+                    </a>
+                  </Magnetic>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* ── The open project's description, in its own column on the card's right ── */}
+        {descBeside && (
+          <div
+            className="absolute z-40 text-left"
+            style={{
+              width: `${descWidth}px`,
+              top: "50%",
+              left: `calc(50% + ${openWidth / 2 + PANEL_GAP}px)`,
+              transform: "translateY(-50%)",
+              visibility: open ? "visible" : "hidden",
+              transition: open ? "visibility 0s" : "visibility 0s 0.45s",
+              pointerEvents: open ? "auto" : "none",
+            }}
+            onPointerDown={stop}
+            onPointerUp={stop}
+            onClick={stop}
+            aria-hidden={!open}
+            data-open={open}
+          >
+            {panel?.desc && (
+              <p style={{ "--i": 2 } as React.CSSProperties} className="pw-item font-syne text-[17px] leading-[1.65] text-[#3a322b]">
+                <HighlightedDesc text={panel.desc} phrases={panel.highlights} />
+              </p>
+            )}
+            {panel?.link && (
+              <div style={{ "--i": 3 } as React.CSSProperties} className="pw-item mt-6">
+                <Magnetic strength={0.3}>
+                  <a
+                    href={panel.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    tabIndex={open ? 0 : -1}
+                    className="glass-btn-white relative z-50 inline-flex items-center gap-2 rounded-full px-6 py-2.5 md:px-8 md:py-3 font-researcher text-[9px] md:text-[12px] uppercase tracking-widest cursor-pointer select-auto"
+                  >
+                    Vercel / Live
+                  </a>
+                </Magnetic>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,121 +1,97 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { IntroLoadingBar } from "@/components/ui/IntroLoadingBar";
-import { setIntroPhase } from "@/lib/intro";
+import { useEffect, useRef, useState } from "react";
+import { onPortfolioReady, setIntroPhase } from "@/lib/intro";
+import s from "./intro.module.css";
 
+const WORDS = ["Innovating,", "Empowering,", "Delivering."];
+const PERCENT = Array.from({ length: 11 }, (_, i) => `${i * 10}%`);
+
+// Long enough for the words to land and the bar to reach 90%.
+const MIN_TIME = 1900;
+// Never hold a visitor on a slow connection longer than this.
+const MAX_TIME = 7000;
+
+/**
+ * Desktop intro. It is part of the server HTML and moves only with CSS transform
+ * and opacity animations, which the browser runs off the main thread. That is
+ * what keeps it smooth: the whole portfolio mounts underneath while it plays.
+ *
+ * The curtain lifts when the page behind it is ready, not on a blind timer.
+ */
 export function IntroPreloader() {
-  const [isVisible, setIsVisible] = useState(true);
-  const [startOutro, setStartOutro] = useState(false);
+  const [stage, setStage] = useState<"playing" | "leaving" | "gone">("playing");
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const root = rootRef.current;
+    if (!root) return;
+    // Phones, tablets and reduced motion: CSS already hides the overlay.
+    if (getComputedStyle(root).display === "none") {
       const skip = setTimeout(() => {
-        setIsVisible(false);
+        setStage("gone");
         setIntroPhase("done");
       }, 0);
       return () => clearTimeout(skip);
     }
-    // Lock scroll during the intro
+
     document.body.style.overflow = "hidden";
-    
-    // Trigger text outro animation at 1.8s
-    const textTimer = setTimeout(() => {
-      setStartOutro(true);
-    }, 1800);
-
-    // Slide up the entire overlay at 2.3s
-    const overlayTimer = setTimeout(() => {
-      setIsVisible(false);
-      // Curtain starts lifting — hero animations may begin now
-      setIntroPhase("revealing");
-      document.body.style.overflow = "";
-    }, 2300);
-
+    let minTimer: ReturnType<typeof setTimeout> | undefined;
+    // Only once: a late timer must not bring the curtain back.
+    const leave = () => setStage((now) => (now === "playing" ? "leaving" : now));
+    const cancelReady = onPortfolioReady(() => {
+      // The CSS animations began at first paint, before React started.
+      const started = performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0;
+      minTimer = setTimeout(leave, Math.max(0, MIN_TIME - (performance.now() - started)));
+    });
+    const maxTimer = setTimeout(leave, MAX_TIME);
     return () => {
-      clearTimeout(textTimer);
-      clearTimeout(overlayTimer);
+      cancelReady();
+      clearTimeout(minTimer);
+      clearTimeout(maxTimer);
       document.body.style.overflow = "";
     };
   }, []);
 
-  const words = ["Innovating,", "Empowering,", "Delivering."];
+  useEffect(() => {
+    if (stage !== "leaving") return;
+    const finish = () => {
+      setStage("gone");
+      setIntroPhase("done");
+    };
+    // Keep in step with the `lift` animation in intro.module.css. Timers rather
+    // than animation events, so a window resized below the desktop breakpoint
+    // mid-intro still finishes.
+    const reveal = setTimeout(() => {
+      document.body.style.overflow = "";
+      setIntroPhase("revealing");
+    }, 450);
+    const done = setTimeout(finish, 450 + 700 + 50);
+    return () => {
+      clearTimeout(reveal);
+      clearTimeout(done);
+    };
+  }, [stage]);
 
+  if (stage === "gone") return null;
   return (
-    // Curtain fully gone — deferred heavy work may run now
-    <AnimatePresence onExitComplete={() => setIntroPhase("done")}>
-      {isVisible && (
-        <motion.div
-          initial={{ y: 0 }}
-          exit={{ y: "-100%" }}
-          transition={{ duration: 0.65, ease: [0.85, 0, 0.15, 1] }}
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#f2ece1] will-change-transform select-none pointer-events-auto"
-          style={{
-            backgroundImage: `
-              linear-gradient(to right, rgba(58, 50, 43, 0.06) 1px, transparent 1px),
-              linear-gradient(to bottom, rgba(58, 50, 43, 0.06) 1px, transparent 1px)
-            `,
-            backgroundSize: "24px 24px",
-            transform: "translate3d(0, 0, 0)",
-            backfaceVisibility: "hidden",
-          }}
-        >
-          {/* Center column: text + loading bar */}
-          <div className="flex flex-col items-center gap-8">
-            {/* Word reveal row */}
-            <motion.div
-              initial="hidden"
-              animate={startOutro ? "exit" : "visible"}
-              className="flex flex-row space-x-[6px] md:space-x-3 text-base sm:text-xl md:text-2xl lg:text-3xl text-black tracking-[-0.02em] scale-x-[1.1] md:scale-x-[1.15] transform-origin-center"
-              style={{ fontFamily: "'Montenegrin Gothic One', sans-serif" }}
-            >
-              {words.map((word, idx) => (
-                <span key={idx} className="overflow-hidden block leading-[1.1] py-1">
-                  <motion.span
-                    variants={{
-                      hidden: { y: 45, opacity: 0 },
-                      visible: {
-                        y: 0,
-                        opacity: 1,
-                        transition: {
-                          duration: 0.7,
-                          ease: [0.22, 1, 0.36, 1],
-                          delay: 0.1 + idx * 0.15,
-                        },
-                      },
-                      exit: {
-                        y: -45,
-                        opacity: 0,
-                        transition: {
-                          duration: 0.4,
-                          ease: [0.76, 0, 0.24, 1],
-                          delay: idx * 0.05,
-                        },
-                      },
-                    }}
-                    className="block transform-gpu will-change-transform"
-                  >
-                    {word}
-                  </motion.span>
-                </span>
-              ))}
-            </motion.div>
-
-            {/* 8-bit retro loading bar — fades out with the outro */}
-            <motion.div
-              animate={startOutro ? { opacity: 0, y: -6 } : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, ease: "easeIn" }}
-              className="w-full px-4 sm:px-0"
-            >
-              <IntroLoadingBar
-                startDelay={300}
-                duration={1300}
-              />
-            </motion.div>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div ref={rootRef} className={`${s.curtain} ${stage === "leaving" ? s.leaving : ""}`} aria-hidden="true">
+      <div className={s.words}>
+        {WORDS.map((word, i) => (
+          <span key={word} className={s.slot}>
+            <span className={s.word} style={{ "--i": i } as React.CSSProperties}>{word}</span>
+          </span>
+        ))}
+      </div>
+      <div className={s.loader}>
+        <div className={s.labels}>
+          <span>LOADING</span>
+          <span className={s.percent}>
+            <span>{PERCENT.map((value) => <span key={value}>{value}</span>)}</span>
+          </span>
+        </div>
+        <div className={s.track}><div className={s.columns}><div className={s.cover} /></div></div>
+      </div>
+    </div>
   );
 }

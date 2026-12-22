@@ -15,11 +15,9 @@ export function StatsCard() {
       // résumé below. From 768px: the original single inline row.
       className="relative flex w-full max-w-[26rem] flex-col items-stretch gap-0 overflow-hidden rounded-2xl md:w-auto md:max-w-none md:flex-row"
       style={{
-        // Liquid glass: translucent so the grid shows through, saturated
-        // backdrop for that refractive richness.
-        background: "rgba(246, 242, 236, 0.42)",
-        backdropFilter: "blur(24px) saturate(160%)",
-        WebkitBackdropFilter: "blur(24px) saturate(160%)",
+        // Frosted look without backdrop-filter: the runner moves behind this
+        // card, which would force the blur to be recomputed on every frame.
+        background: "rgba(246, 241, 233, 0.94)",
         border: "1px solid rgba(255, 255, 255, 0.55)",
         boxShadow:
           "0 22px 60px rgba(58,50,43,0.16), 0 4px 20px rgba(58,50,43,0.07), inset 0 1px 0 rgba(255,255,255,0.85), inset 0 -2px 8px rgba(58,50,43,0.05)",

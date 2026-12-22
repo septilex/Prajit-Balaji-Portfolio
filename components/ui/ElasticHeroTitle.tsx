@@ -25,6 +25,10 @@ interface ElasticHeroTitleProps {
 }
 
 const TITLE_CHARS = "PRAJIT BALAJI".split("");
+const SURNAME_START = TITLE_CHARS.indexOf(" ") + 1;
+
+// The surname uses the orange of the site's buttons.
+const SURNAME_ORANGE = "#ff6a00";
 type Direction = "up" | "down" | "left" | "right";
 const DIRECTIONS: Direction[] = ["up", "down", "left", "right"];
 const isCompactViewport = () =>
@@ -293,12 +297,12 @@ export function ElasticHeroTitle({ className, style }: ElasticHeroTitleProps) {
               overflow: "hidden",
               position: "relative",
               verticalAlign: "top",
-              // Tiny breathing room so resting letters aren't clipped,
-              // negative margin keeps layout identical to plain text
-              paddingTop: "0.12em",
-              paddingBottom: "0.12em",
-              marginTop: "-0.12em",
-              marginBottom: "-0.12em",
+              // Breathing room on every side so the heavy, tightly tracked
+              // glyphs are never clipped at rest (the black weight overhangs
+              // its advance width). Negative margins cancel it, so the
+              // letter spacing stays identical to plain text.
+              padding: "0.2em 0.12em",
+              margin: "-0.2em -0.12em",
             }}
           >
             {/* Main letter */}
@@ -309,6 +313,7 @@ export function ElasticHeroTitle({ className, style }: ElasticHeroTitleProps) {
               style={{
                 display: "inline-block",
                 willChange: "transform",
+                color: i >= SURNAME_START ? SURNAME_ORANGE : undefined,
               }}
             >
               {ch}

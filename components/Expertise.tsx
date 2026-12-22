@@ -2,7 +2,7 @@
 import { EXPERTISE_DATA, type ExpertiseCategoryData } from "@/lib/portfolio";
 
 import React, { useState, useRef } from "react";
-import { motion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 
@@ -11,6 +11,19 @@ import { motion } from "framer-motion";
 
 
 import { AbstractTechIcon, getTechSubtitle } from "./artwork/EngineeringIllustration";
+
+// The illustrations animate SVG attributes from JavaScript, which the section's
+// CSS pause can't stop. Away from the viewport, render their static version so
+// they cost nothing while the visitor is elsewhere on the page.
+function LiveTechIcon({ skill, isActive }: { skill: string; isActive: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const near = useInView(ref, { margin: "120px 0px" });
+  return (
+    <div ref={ref} className="h-full w-full">
+      <AbstractTechIcon skill={skill} isActive={isActive} animated={near} />
+    </div>
+  );
+}
 
 function SkillCell({ 
   skill, 
@@ -176,7 +189,7 @@ function CreativeSkillCell({
 
            <div className="relative z-10 w-full h-full">
              {/* Use the original isActive state so heavy internal animations only play on hover, keeping base effects light */}
-             <AbstractTechIcon skill={skill} isActive={isActive} />
+             <LiveTechIcon skill={skill} isActive={isActive} />
            </div>
          </div>
 

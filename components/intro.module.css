@@ -1,0 +1,90 @@
+/* Only transform and opacity are animated here, so the compositor can run the
+   whole intro while the main thread is busy mounting the page. */
+
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  color: #000;
+  background:
+    linear-gradient(to right, rgba(58, 50, 43, 0.06) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(to bottom, rgba(58, 50, 43, 0.06) 1px, transparent 1px) 0 0 / 24px 24px,
+    #f2ece1;
+  user-select: none;
+  will-change: transform;
+}
+/* 450ms + 700ms are mirrored in IntroPreloader.tsx */
+.leaving { animation: lift 0.7s cubic-bezier(0.76, 0, 0.24, 1) 0.45s forwards; }
+
+.words {
+  display: flex;
+  gap: 12px;
+  font-family: "Montenegrin Gothic One", sans-serif;
+  font-size: 1.875rem;
+  letter-spacing: -0.02em;
+  transform: scaleX(1.15);
+}
+.slot { display: block; overflow: hidden; padding: 4px 0; line-height: 1.1; }
+.word {
+  display: block;
+  will-change: transform, opacity;
+  animation: word-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) calc(0.1s + var(--i) * 0.15s) backwards;
+}
+.leaving .word { animation: word-out 0.4s cubic-bezier(0.76, 0, 0.24, 1) calc(0.12s + var(--i) * 0.05s) forwards; }
+
+.loader {
+  width: 24rem;
+  font: 10px/14px "Courier New", monospace;
+  color: rgba(58, 50, 43, 0.55);
+  animation: fade-in 0.4s ease-out 0.2s backwards;
+}
+.leaving .loader { animation: fade-out 0.25s ease-in 0.25s forwards; }
+.labels { display: flex; justify-content: space-between; margin-bottom: 12px; padding: 0 2px; letter-spacing: 0.35em; }
+.percent { height: 14px; overflow: hidden; letter-spacing: 0.2em; text-align: right; }
+.percent > span { display: block; will-change: transform; animation: count 1.4s steps(9) 0.3s both; }
+.percent > span > span { display: block; height: 14px; }
+.leaving .percent > span { animation: none; transform: translateY(-140px); }
+
+.track {
+  height: 12px;
+  padding: 2px;
+  border: 1px solid rgba(58, 50, 43, 0.18);
+  border-radius: 2px;
+}
+/* 24 painted columns (15.75px each), uncovered one at a time by a panel sliding right. */
+.columns {
+  position: relative;
+  width: 378px;
+  height: 100%;
+  overflow: hidden;
+  background: repeating-linear-gradient(to right,
+    #ffa15f 0 13.75px, transparent 0 15.75px,
+    #978f86 0 29.5px, transparent 0 31.5px,
+    #978f86 0 45.25px, transparent 0 47.25px);
+}
+.cover {
+  position: absolute;
+  inset: 0;
+  background: #f2ece1;
+  will-change: transform;
+  animation: uncover 1.4s steps(22) 0.3s both;
+}
+.leaving .cover { animation: none; transform: translateX(100%); }
+
+@keyframes lift { to { transform: translateY(-100%); } }
+@keyframes word-in { from { transform: translateY(45px); opacity: 0; } }
+@keyframes word-out { to { transform: translateY(-45px); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes count { to { transform: translateY(-126px); } }
+@keyframes uncover { to { transform: translateX(346.5px); } }
+
+/* Same breakpoint as app/page.tsx: the mobile presentation has no intro. */
+@media (max-width: 1199.98px), (prefers-reduced-motion: reduce) {
+  .curtain { display: none; }
+}

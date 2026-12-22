@@ -20,13 +20,13 @@ import {
 import { ScrollProgressBar } from "@/components/ScrollProgressBar";
 import { DeferredSection } from "@/components/DeferredSection";
 import { ScrollReveal } from "@/components/ScrollReveal";
-import { BackgroundTypography } from "@/components/BackgroundTypography";
 import { StatsMarquee } from "@/components/StatsMarquee";
 import { Credentials } from "@/components/Credentials";
 import { About } from "@/components/About";
 import { Expertise } from "@/components/Expertise";
 import { TypewriterTitle } from "@/components/TypewriterTitle";
-import { IntroPreloader } from "@/components/IntroPreloader";
+import { markPortfolioMounted, afterIntroIdle } from "@/lib/intro";
+import { openHireMe } from "@/lib/hireMe";
 import { MagneticNavGroup } from "@/components/ui/MagneticNavItem";
 import { TechnologyArsenal } from "@/components/TechnologyArsenal";
 import { AnimatedHeroHeading } from "@/components/ui/AnimatedHeroHeading";
@@ -372,16 +372,27 @@ function JourneyTimeline({ timeline }: { timeline: TimelineNode[] }) {
   );
 }
 
+const pool = (shape: string, rgb: string, alpha: number) =>
+  `radial-gradient(${shape}, ${[0.95, 0.85, 0.45, 0.1, 0]
+    .map((k, i) => `rgba(${rgb}, ${(k * alpha).toFixed(4)}) ${i * 25}%`)
+    .join(", ")})`;
+const HERO_POOLS = [
+  pool("400px circle at calc(8% + 200px) calc(18% + 200px)", "194, 65, 12", 0.08),
+  pool("500px circle at calc(95% - 250px) calc(35% + 250px)", "255, 138, 61", 0.06),
+  pool("45% 340px at 50% calc(110% - 175px)", "184, 115, 51", 0.08),
+].join(", ");
+
 export default function DesktopPortfolio() {
   const [mounted, setMounted] = useState(false);
   const [hoveredPillar, setHoveredPillar] = useState<number | null>(null);
   const [formState, setFormState] = useState<"idle" | "loading" | "success">("idle");
   const [activeSection, setActiveSection] = useState<string>("hero");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [hireMeOpen, setHireMeOpen] = useState(false);
   const [hireMeLoaded, setHireMeLoaded] = useState(false);
-  // Mouse-driven effects (WebGL hero mesh) only make sense with a fine pointer
-  const [isFinePointer, setIsFinePointer] = useState(false);
+  // Load and mount the Hire Me panel (closed) once the intro is done and the
+  // browser is idle, so the first click opens it at once with its warp,
+  // instead of downloading and building it then.
+  useEffect(() => afterIntroIdle(() => setHireMeLoaded(true), 4000), []);
 
   // Compact-nav menu: Escape and taps outside the nav close it
   const navRef = useRef<HTMLElement>(null);
@@ -418,7 +429,7 @@ export default function DesktopPortfolio() {
 
   useEffect(() => {
     setMounted(true);
-    setIsFinePointer(window.matchMedia("(pointer: fine)").matches);
+    markPortfolioMounted();
 
     // Scroll spy logic to highlight active link using IntersectionObserver
     const sections = ["hero", "projects", "about", "stack", "journey", "contact"];
@@ -493,7 +504,6 @@ export default function DesktopPortfolio() {
 
   return (
     <main className="relative min-h-screen w-full overflow-x-clip bg-[var(--bg-base)] transition-colors duration-700 ease-in-out">
-      <IntroPreloader />
       <ScrollProgressBar />
 
       {/* Floating quick-access dock — GitHub / LinkedIn / Gmail / Instagram, always on screen */}
@@ -536,6 +546,124 @@ export default function DesktopPortfolio() {
           transform: scale(0.95);
           box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
         }
+        /* Resume corner button: hover inverts the colours, so the black body
+           turns orange and the orange text and icon turn black. */
+        .glass-corner-btn:hover {
+          color: #000000;
+          background: #ff8a3d;
+          border-color: #ff8a3d;
+          text-shadow: none;
+          box-shadow:
+            0 12px 28px -4px rgba(255, 138, 61, 0.35),
+            0 0 22px rgba(255, 138, 61, 0.4);
+        }
+        .glass-corner-btn:hover svg { filter: none; }
+        /* Hire Me and the social dock: on hover the black button turns into the
+           white frosted glass of the project cards' GitHub button, with the
+           letters and icons glowing orange. Everything white lives on one layer
+           (::after) that only fades its opacity, which the GPU does without
+           repainting; the big glows are never animated, so hovering stays smooth.
+           No solid edge underneath: on a small circle it read as a second button. */
+        /* At rest: black glass with an orange glow.
+           A charcoal-to-black body, a light top edge, inner shading and a thin
+           black base that reads as the button's own thickness. */
+        .glass-hover-white {
+          isolation: isolate;
+          color: #ff8a3d;
+          background: linear-gradient(180deg, #2a2a2a 0%, #0f0f0f 100%);
+          border: 1px solid rgba(0, 0, 0, 0.8);
+          border-top: 1px solid rgba(255, 255, 255, 0.25);
+          box-shadow:
+            inset 0 1px 1px rgba(255, 255, 255, 0.25),
+            inset 0 -2px 6px rgba(0, 0, 0, 0.8),
+            0 3px 0 #0a0a0a,
+            0 12px 18px -4px rgba(0, 0, 0, 0.5),
+            0 0 15px rgba(255, 138, 61, 0.36),
+            0 0 30px rgba(255, 138, 61, 0.18);
+          text-shadow: 0 0 6px rgba(255, 138, 61, 0.9);
+          transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s;
+        }
+        /* The reflection across the top half of the glass. */
+        .glass-hover-white::before {
+          content: "";
+          position: absolute;
+          top: 1px; left: 10%; right: 10%; height: 42%;
+          z-index: 1;
+          border-radius: 999px 999px 0 0;
+          background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 100%);
+          pointer-events: none;
+        }
+        .glass-hover-white svg { transition: none; }
+        .glass-hover-white::after {
+          content: "";
+          position: absolute;
+          inset: -1px;
+          z-index: 0;
+          border-radius: inherit;
+          background:
+            linear-gradient(180deg, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0) 42%),
+            linear-gradient(180deg, #ffffff 0%, #ececec 100%);
+          border: 1px solid rgba(0,0,0,0.08);
+          box-shadow:
+            inset 0 1px 1px rgba(255,255,255,1),
+            inset 0 -3px 6px rgba(0,0,0,0.14),
+            0 8px 18px -4px rgba(0,0,0,0.25),
+            0 0 22px rgba(255,255,255,1),
+            0 0 44px rgba(255,255,255,0.75);
+          opacity: 0;
+          transition: opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+          will-change: opacity;
+          pointer-events: none;
+        }
+        .glass-hover-white:hover::after { opacity: 1; }
+        .glass-hover-white:hover {
+          color: #ff6a00;
+          border-color: rgba(0, 0, 0, 0.08);
+          box-shadow:
+            0 8px 24px -4px rgba(0, 0, 0, 0.35),
+            0 0 10px rgba(255, 138, 61, 0.56),
+            0 0 22px rgba(255, 138, 61, 0.32),
+            0 0 44px rgba(255, 106, 0, 0.28);
+          text-shadow: 0 0 6px rgba(255,138,61,1), 0 0 14px rgba(255,106,0,1), 0 0 28px rgba(255,106,0,0.7);
+        }
+        .glass-hover-white:hover svg {
+          filter: drop-shadow(0 0 4px rgba(255,138,61,1)) drop-shadow(0 0 9px rgba(255,106,0,1)) drop-shadow(0 0 18px rgba(255,106,0,0.7));
+        }
+        /* Social dock only (Hire Me keeps the rules above): on hover, a
+           softer orange and a much stronger white glow. */
+        .glass-icon-btn.glass-hover-white::after {
+          box-shadow:
+            inset 0 1px 1px rgba(255,255,255,1),
+            inset 0 -3px 6px rgba(0,0,0,0.14),
+            0 8px 18px -4px rgba(0,0,0,0.25),
+            0 0 16px 2px rgba(255,255,255,1),
+            0 0 36px 6px rgba(255,255,255,1),
+            0 0 70px 10px rgba(255,255,255,0.8);
+        }
+        .glass-icon-btn.glass-hover-white:hover {
+          box-shadow:
+            0 8px 24px -4px rgba(0, 0, 0, 0.3),
+            0 0 10px rgba(255, 138, 61, 0.14);
+          text-shadow: 0 0 5px rgba(255,138,61,0.5);
+        }
+        /* On hover each icon takes its own brand colour (set per button as
+           --brand); Instagram's icon fills with its brand gradient. */
+        .glass-icon-btn.glass-hover-white:hover {
+          color: var(--brand, #ff6a00);
+          text-shadow: none;
+        }
+        .glass-icon-btn.glass-hover-white:hover svg {
+          filter: drop-shadow(0 0 3px color-mix(in srgb, var(--brand, #ff6a00) 45%, transparent));
+        }
+        .glass-icon-btn.glass-hover-white:hover .ig-icon { stroke: url(#ig-brand); }
+        .glass-icon-btn.glass-hover-white:hover .ig-icon circle[stroke="none"] { fill: url(#ig-brand); }
+        .glass-icon-btn.glass-hover-white:hover .gmail-icon path { fill: var(--c); }
+        .glass-hover-white:active {
+          transform: translateY(2px) scale(0.97);
+          box-shadow:
+            0 4px 12px -4px rgba(0, 0, 0, 0.35),
+            0 0 10px rgba(255, 138, 61, 0.28);
+        }
       `}} />
       {/* Desktop only (≥ 1024px). Below that, the same links live in the
           compact-nav menu and the Contact section; a floating row of 56px
@@ -544,6 +672,7 @@ export default function DesktopPortfolio() {
         {[
           {
             label: "Github",
+            brand: "#181717",
             href: identity.github,
             icon: (
               <svg className="h-[24px] w-[24px]" viewBox="0 0 24 24" fill="currentColor">
@@ -553,6 +682,7 @@ export default function DesktopPortfolio() {
           },
           {
             label: "LinkedIn",
+            brand: "#0a66c2",
             href: identity.linkedin,
             icon: (
               <svg className="h-[24px] w-[24px]" viewBox="0 0 24 24" fill="currentColor">
@@ -562,19 +692,40 @@ export default function DesktopPortfolio() {
           },
           {
             label: "Gmail",
+            brand: "#ea4335",
             href: `mailto:${identity.email}`,
             icon: (
-              <svg className="h-[24px] w-[24px]" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
+              <svg className="gmail-icon h-[21px] w-[28px]" viewBox="52 42 88 66" fill="currentColor">
+                {/* Gmail "M": orange at rest, its four brand colours on hover */}
+                <path style={{ "--c": "#4285f4" } as React.CSSProperties} d="M58 108h14V74L52 59v43c0 3.32 2.69 6 6 6" />
+                <path style={{ "--c": "#34a853" } as React.CSSProperties} d="M120 108h14c3.32 0 6-2.69 6-6V59l-20 15" />
+                <path style={{ "--c": "#fbbc04" } as React.CSSProperties} d="M120 48v26l20-15v-8c0-7.42-8.47-11.65-14.4-7.2" />
+                <path style={{ "--c": "#ea4335" } as React.CSSProperties} d="M72 74V48l24 18 24-18v26L96 92" />
+                <path style={{ "--c": "#c5221f" } as React.CSSProperties} d="M52 51v8l20 15V48l-5.6-4.2c-5.94-4.45-14.4-.22-14.4 7.2" />
               </svg>
             ),
           },
           {
             label: "Instagram",
+            brand: "#e4405f",
             href: identity.instagram,
             icon: (
-              <svg className="h-[24px] w-[24px]" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
+              <svg className="ig-icon h-[28px] w-[28px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <defs>
+                  {/* Instagram's brand gradient, shown on hover. In user space so the
+                      frame, lens and dot share one gradient. */}
+                  <radialGradient id="ig-brand" gradientUnits="userSpaceOnUse" cx="7.2" cy="25.7" r="36">
+                    <stop offset="0%" stopColor="#fdf497" />
+                    <stop offset="5%" stopColor="#fdf497" />
+                    <stop offset="45%" stopColor="#fd5949" />
+                    <stop offset="60%" stopColor="#d6249f" />
+                    <stop offset="90%" stopColor="#285aeb" />
+                  </radialGradient>
+                </defs>
+                {/* Bold strokes: the standard glyph's hairline frame vanished in the button */}
+                <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" />
+                <circle cx="12" cy="12" r="4.3" />
+                <circle cx="17.6" cy="6.4" r="1.6" fill="currentColor" stroke="none" />
               </svg>
             ),
           },
@@ -585,7 +736,8 @@ export default function DesktopPortfolio() {
               target={item.href.startsWith("mailto:") ? undefined : "_blank"}
               rel="noopener noreferrer"
               aria-label={item.label}
-              className="glass-icon-btn group relative z-10 flex h-14 w-14 items-center justify-center rounded-full"
+              style={{ "--brand": item.brand } as React.CSSProperties}
+              className="glass-icon-btn glass-hover-white group relative z-10 flex h-14 w-14 items-center justify-center rounded-full"
             >
               <span className="relative z-10 scale-110">{item.icon}</span>
               {/* Hover label — bright orange bg with black text */}
@@ -596,19 +748,6 @@ export default function DesktopPortfolio() {
           </Magnetic>
         ))}
       </div>
-
-      {/* Static Glow Orb — fine pointers (desktop) only. On touch screens this
-          fixed 500px mix-blend layer is invisible against the light theme but
-          still forces the whole page to be composited against it. */}
-      {isFinePointer && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed top-0 left-0 z-[1] h-[500px] w-[500px] rounded-full opacity-70 mix-blend-screen transition-transform duration-500"
-          style={{ transform: "translateX(-200px) translateY(-200px)" }}
-        >
-          <div className="glow-orb h-full w-full rounded-full"></div>
-        </div>
-      )}
 
       <div className="grid-overlay"></div>
       <div className="grain"></div>
@@ -634,7 +773,7 @@ export default function DesktopPortfolio() {
         }}
       >
         <div className="pointer-events-auto w-full max-w-[560px] lg:max-w-[min(760px,calc(100%-358px))]">
-          <div className="flex items-center justify-between gap-3 rounded-full border border-[var(--nav-border)] bg-[var(--nav-bg)] backdrop-blur-xl px-4 py-1.5 shadow-[var(--nav-shadow)] sm:px-5 lg:px-6 lg:py-2.5">
+          <div className="flex items-center justify-between gap-3 rounded-full border border-[var(--nav-border)] bg-[#f1ebe0]/95 px-4 py-1.5 shadow-[var(--nav-shadow)] sm:px-5 lg:px-6 lg:py-2.5">
             <a href="#hero" className="flex min-h-11 items-center gap-2 text-sm font-medium tracking-tight lg:min-h-0">
               <span className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[var(--nav-border)] shadow-[0_0_15px_rgba(255,138,61,0.2)] lg:h-10 lg:w-10">
                 <Image
@@ -703,7 +842,7 @@ export default function DesktopPortfolio() {
                 onClick={() => {
                   setMenuOpen(false);
                   setHireMeLoaded(true);
-                  setHireMeOpen(true);
+                  openHireMe();
                 }}
                 className="font-syne mt-1 flex items-center justify-between rounded-2xl bg-[var(--amber)]/15 border border-[var(--amber)]/40 px-4 py-3 text-[15px] font-bold text-[var(--amber)] transition-colors"
               >
@@ -736,8 +875,8 @@ export default function DesktopPortfolio() {
           <div className="group relative">
             <button
               type="button"
-              onClick={() => { setHireMeLoaded(true); setHireMeOpen(true); }}
-              className="glass-pill-btn relative z-10 flex h-[48px] items-center gap-2.5 rounded-full px-6 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+              onClick={() => { setHireMeLoaded(true); openHireMe(); }}
+              className="glass-pill-btn glass-hover-white relative z-10 flex h-[48px] items-center gap-2.5 rounded-full px-6"
               aria-label="Hire Me"
             >
               {/* Pulsing indicator dot */}
@@ -756,34 +895,21 @@ export default function DesktopPortfolio() {
       </div>
 
       {/* Hire Me Premium Modal */}
-      {hireMeLoaded && <HireMeModal isOpen={hireMeOpen} onClose={() => setHireMeOpen(false)} />}
+      {hireMeLoaded && <HireMeModal />}
 
       {/* Hero Section */}
       <section id="hero" className="relative min-h-screen w-full overflow-hidden">
-        {/* Background Typography */}
-        <BackgroundTypography
-           rows={[
-            "PRAJIT BALAJI • CREATIVE ENGINEER •",
-            "ARTIFICIAL INTELLIGENCE • NEXT.JS • REACT •",
-            "SYSTEM ARCHITECTURE • UI/UX PRO MAX •",
-            "BUILDING THE FUTURE • SCALING SYSTEMS •"
-           ]}
-           opacity={0.06}
-        />
-
         {/* Background */}
         <div className="absolute inset-0 -z-10">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_50%,rgba(40,18,8,0.9),transparent_60%)] dark:bg-[radial-gradient(ellipse_at_70%_50%,rgba(40,18,8,0.9),transparent_60%)] light:bg-[radial-gradient(ellipse_at_70%_50%,rgba(255,240,225,0.4),transparent_60%)]"></div>
-          <div className="absolute left-[8%] top-[18%] h-[400px] w-[400px] rounded-full bg-[#c2410c]/20 blur-[80px] light:bg-[#c2410c]/8 light:blur-[80px]"></div>
-          <div className="absolute right-[5%] top-[35%] h-[500px] w-[500px] rounded-full bg-[#ff8a3d]/15 blur-[100px] light:bg-[#ff8a3d]/6 light:blur-[100px]"></div>
-          <div className="absolute bottom-[-10%] left-1/2 h-[350px] w-[70%] -translate-x-1/2 rounded-full bg-[#b87333]/18 blur-[80px] light:bg-[#b87333]/8 light:blur-[80px]"></div>
+          {/* Three soft colour pools. Plain gradients shaped like the blurred
+              circles they replace: big blur filters stalled the GPU on load. */}
+          <div className="absolute inset-0" style={{ background: HERO_POOLS }}></div>
           <div className="absolute inset-x-0 bottom-0 h-[40vh] bg-gradient-to-t from-[#1a0d05]/80 via-[#0d0807]/40 to-transparent dark:from-[#1a0d05]/80 dark:via-[#0d0807]/40 light:from-[#f5efe6] light:to-transparent"></div>
         </div>
 
         {/* Ambient pixel-art infinite runner Easter egg */}
-        <DeferredSection className="absolute inset-0 pointer-events-none">
-          <DinoRunner />
-        </DeferredSection>
+        <DinoRunner />
 
         {/* Hero layout: flex column filling full viewport height */}
         {/* Phones (< 768px): a composed poster — single-line eyebrow, two-line
@@ -813,7 +939,7 @@ export default function DesktopPortfolio() {
               <motion.div style={{ scale: heroScale, opacity: heroOpacity, y: heroY }}>
                 <Magnetic strength={0.08}>
                   <ElasticHeroTitle
-                    className="font-montserrat whitespace-nowrap font-black text-[#f2ece1] dark:text-[#f2ece1] light:text-[#1a1612] text-glow [--hero-name:clamp(3.5rem,20vw,7.5rem)] md:[--hero-name:clamp(2rem,12.5vw,18rem)]"
+                    className="font-montserrat whitespace-nowrap font-black text-[#f2ece1] dark:text-[#f2ece1] light:text-[#1a1612] text-glow [--hero-name:clamp(3.5rem,20vw,7.5rem)] md:[--hero-name:clamp(2rem,10.5vw,15rem)]"
                     style={{
                       fontSize: "var(--hero-name)",
                       lineHeight: "0.85",
@@ -1039,6 +1165,7 @@ export default function DesktopPortfolio() {
               title: p.title,
               cat: p.cat,
               desc: p.desc,
+              highlights: p.highlights,
               tags: p.tags,
               github: p.github,
               link: p.link,
