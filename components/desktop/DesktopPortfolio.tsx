@@ -787,7 +787,7 @@ export default function DesktopPortfolio() {
             <ScrollReveal>
               {/* Shrinks, drifts down and fades as you scroll away */}
               <div className="hero-exit">
-                <Magnetic strength={0.08}>
+                <div className="inline-block">
                   <ElasticHeroTitle
                     className="font-montserrat whitespace-nowrap font-black text-marble dark:text-marble light:text-ink text-glow [--hero-name:clamp(3.5rem,20vw,7.5rem)] md:[--hero-name:clamp(2rem,10.5vw,15rem)]"
                     style={{
@@ -797,7 +797,7 @@ export default function DesktopPortfolio() {
                       position: "relative",
                     }}
                   />
-                </Magnetic>
+                </div>
               </div>
             </ScrollReveal>
 
