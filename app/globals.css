@@ -89,24 +89,17 @@ html.lenis { scroll-behavior: auto; }
 /* Marble slab: a still, repeating tile that scrolls with the page. The pale wash
    that keeps the veins quiet behind text, and the film grain, are baked into the
    tile. Grain, grid and vignette used to be three fixed full-screen layers, and
-   blending those over the page on every frame halved the scrolling frame rate. */
+   blending those over the page on every frame halved the scrolling frame rate.
+   The glowing gold veins are a second still tile of a different size, so the
+   grey and gold patterns never line up the same way twice. */
 .marble-page {
   background-image:
     linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px),
+    url("/textures/marble-veins.webp"),
     url("/textures/marble-page.webp");
-  background-size: 36px 36px, 36px 36px, 1400px 1400px;
-}
-
-/* Diagonal window light on the hero wall: warm where the sun lands, cool grey
-   between. Plain gradients that fade out before the next section. */
-.hero-sunlight {
-  background:
-    linear-gradient(118deg, transparent 7%, rgba(255, 246, 222, 0.5) 9.5%, rgba(255, 246, 222, 0.46) 21%, transparent 24%,
-      transparent 31%, rgba(255, 246, 222, 0.5) 33.5%, rgba(255, 246, 222, 0.46) 47%, transparent 50.5%,
-      transparent 60%, rgba(255, 246, 222, 0.46) 63%, rgba(255, 246, 222, 0.4) 78%, transparent 82%),
-    linear-gradient(118deg, rgba(150, 146, 138, 0.2), rgba(150, 146, 138, 0.12));
-  mask-image: linear-gradient(to bottom, #000 45%, transparent 96%);
+  background-position: 0 0, 0 0, center top, 0 0;
+  background-size: 36px 36px, 36px 36px, 2000px 1700px, 1400px 1400px;
 }
 
 /* Brushed throne gold for solid pieces: buttons and active pills. */

@@ -756,8 +756,6 @@ export default function DesktopPortfolio() {
           <div className="absolute inset-x-0 bottom-0 h-[40vh] bg-gradient-to-t from-[#14181c]/80 via-[#0d1319]/40 to-transparent dark:from-[#14181c]/80 dark:via-[#0d1319]/40 light:from-[#f7f5f0] light:to-transparent"></div>
         </div>
 
-        {/* Sunlight falling across the marble, as in the throne room */}
-        <div aria-hidden className="hero-sunlight pointer-events-none absolute inset-0" />
         <div aria-hidden className="vignette" />
 
         {/* Ambient pixel-art infinite runner Easter egg */}
