@@ -219,8 +219,8 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
         <div className="flex flex-col pt-4 lg:pt-0 w-full items-center justify-center">
           {/* Resume Card */}
           <div 
-            className="relative w-full max-w-[450px] mx-auto rounded-[16px] bg-white shadow-[0_4px_24px_rgba(0,0,0,0.08)] overflow-hidden" 
-            style={{ aspectRatio: "8.5 / 11" }}
+            className="relative w-full max-w-[412px] mx-auto rounded-[16px] bg-white shadow-[0_4px_24px_rgba(0,0,0,0.08)] overflow-hidden" 
+            style={{ aspectRatio: "210 / 297" }} // A4, like the PDF
           >
             {/* A rendered image of the resume's first page. The PDF used to sit
                 here in an iframe: a snapshot can't capture a PDF viewer, so the
