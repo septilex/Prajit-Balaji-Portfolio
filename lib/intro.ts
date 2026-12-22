@@ -9,6 +9,10 @@
 //   "done"      → curtain fully gone (safe to do heavy one-off work)
 
 import { useSyncExternalStore } from "react";
+import { hireMeReady } from "@/lib/hireMe";
+
+/** The longest the curtain waits for the Hire Me animation to be prepared. */
+const HIRE_ME_WAIT = 2500;
 
 export type IntroPhase = "playing" | "revealing" | "done";
 
@@ -70,6 +74,9 @@ export function onPortfolioReady(cb: () => void): () => void {
     if (typeof window.requestIdleCallback === "function") {
       await new Promise((resolve) => window.requestIdleCallback(resolve, { timeout: 1000 }));
     }
+    // Prepared under the curtain, where its one heavy moment can't be seen, so
+    // Hire Me animates from the very first click.
+    await Promise.race([hireMeReady, new Promise((resolve) => setTimeout(resolve, HIRE_ME_WAIT))]);
     if (!cancelled) cb();
   };
   if (mounted) void settle();

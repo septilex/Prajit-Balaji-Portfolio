@@ -14,6 +14,11 @@ function set(next: boolean) {
   listeners.forEach((l) => l());
 }
 
+/** Settles once the panel's opening animation is ready to play (or can't be made). */
+let markReady = () => {};
+export const hireMeReady = new Promise<void>((resolve) => { markReady = resolve; });
+export const markHireMeReady = () => markReady();
+
 export const openHireMe = () => set(true);
 export const closeHireMe = () => set(false);
 export const isHireMeOpen = () => open;

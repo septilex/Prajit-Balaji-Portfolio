@@ -6,9 +6,9 @@ import { X, Sparkles, CheckCircle2, Loader2, Download } from "lucide-react";
 import { Magnetic } from "@/components/ui/Magnetic";
 import { toCanvas, getFontEmbedCSS } from "html-to-image";
 import { Genie } from "@/lib/genie";
-import { whenQuiet } from "@/lib/whenQuiet";
+import { onIntroPhase } from "@/lib/intro";
 import { sendContactInquiry } from "@/lib/contact";
-import { useHireMeOpen, closeHireMe } from "@/lib/hireMe";
+import { useHireMeOpen, closeHireMe, hireMeReady, markHireMeReady } from "@/lib/hireMe";
 
 type FormErrors = { name?: string; email?: string; projectDetails?: string };
 
@@ -274,6 +274,19 @@ function genieOrigin(): Element | null {
   return document.querySelector('[aria-controls="site-menu"]');
 }
 
+/** Stand-in for the warp when no snapshot could be made: the panel grows out of the button. */
+function growFromOrigin(dialog: HTMLElement, reverse = false): Animation | null {
+  const origin = genieOrigin()?.getBoundingClientRect();
+  if (!origin || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+  const panel = dialog.getBoundingClientRect();
+  const x = origin.left + origin.width / 2 - (panel.left + panel.width / 2);
+  const y = origin.top + origin.height / 2 - (panel.top + panel.height / 2);
+  return dialog.animate(
+    [{ opacity: 0, transform: `translate(${x}px, ${y}px) scale(0.12)` }, { opacity: 1, transform: "none" }],
+    { duration: 480, easing: "cubic-bezier(0.16, 1, 0.3, 1)", direction: reverse ? "reverse" : "normal", fill: reverse ? "both" : "backwards" },
+  );
+}
+
 export function HireMeModal() {
   const isOpen = useHireMeOpen();
   const onClose = closeHireMe;
@@ -343,37 +356,30 @@ export function HireMeModal() {
     };
   }, []);
 
-  // First snapshot, from the hidden copy, after the intro. Inlining the web fonts
-  // and drawing the picture are both large one-off jobs, so each waits for its own
-  // moment when the visitor isn't moving.
+  // First snapshot, from the hidden copy, as soon as the panel mounts: that is
+  // while the intro covers the page, so nobody sees the work and even the first
+  // click gets the warp.
   useEffect(() => {
-    let cancelDraw = () => {};
-    const draw = () => {
-      // Measured after the intro: the preloader sets body overflow:hidden,
-      // which would make the scrollbar width read as 0.
-      setScrollbarWidth(window.innerWidth - document.documentElement.clientWidth);
-      requestAnimationFrame(() => {
-        const node = hiddenCaptureRef.current;
-        if (!node || genieRef.current?.ready) return;
-        const key = contentKeyRef.current;
-        snapshot(node)
-          .then((canvas) => {
-            genieRef.current?.setSnapshot(canvas);
-            snapshotKeyRef.current = key;
-            setNeedsPrecapture(false);
-          })
-          .catch((err) => console.warn("Pre-capture failed:", err));
-      });
-    };
-    const cancelFonts = whenQuiet(() => {
+    let cancelled = false;
+    const prepare = async () => {
+      await document.fonts.ready;
       const node = hiddenCaptureRef.current;
-      if (!node) return;
-      getFontEmbedCSS(node)
-        .then((css) => { fontCssRef.current ??= css; })
-        .catch(() => {}) // the snapshot tries again by itself
-        .finally(() => { cancelDraw = whenQuiet(draw); });
+      if (cancelled || !node || genieRef.current?.ready) return;
+      const key = contentKeyRef.current;
+      const canvas = await snapshot(node);
+      if (cancelled) return;
+      genieRef.current?.setSnapshot(canvas);
+      snapshotKeyRef.current = key;
+      setNeedsPrecapture(false);
+    };
+    prepare()
+      .catch((err) => console.warn("Pre-capture failed:", err))
+      .finally(() => { if (!cancelled) markHireMeReady(); });
+    // Measured after the intro, which hides the page's scrollbar while it plays.
+    const cancelPhase = onIntroPhase("done", () => {
+      setScrollbarWidth(window.innerWidth - document.documentElement.clientWidth);
     });
-    return () => { cancelFonts(); cancelDraw(); };
+    return () => { cancelled = true; cancelPhase(); };
   }, [snapshot]);
 
   // Open / close.
@@ -387,8 +393,25 @@ export function HireMeModal() {
       return;
     }
     if (isOpen) {
-      genie.open();
-      return;
+      // Clicked before the warp is ready: give it a moment rather than letting
+      // the panel pop in without it.
+      let cancelled = false;
+      const open = () => {
+        if (cancelled) return;
+        const plain = !genie.ready;
+        genie.open();
+        if (plain) growFromOrigin(dialog);
+      };
+      if (genie.ready) open();
+      else void Promise.race([hireMeReady, new Promise((resolve) => setTimeout(resolve, 1500))]).then(open);
+      return () => { cancelled = true; };
+    }
+    if (!genie.ready && dialog.style.opacity !== "0") {
+      const shrink = growFromOrigin(dialog, true);
+      if (shrink) {
+        shrink.onfinish = () => { genie.close(); shrink.cancel(); };
+        return () => { shrink.onfinish = null; shrink.cancel(); };
+      }
     }
     // Closing: if the panel changed since its last snapshot (typing, an
     // error message, the sent state), try for a fresh one so the warp shows

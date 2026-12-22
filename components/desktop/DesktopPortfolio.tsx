@@ -28,7 +28,6 @@ import { markPortfolioMounted } from "@/lib/intro";
 import { scrollFallback } from "@/lib/scrollFallback";
 import { useReveal } from "@/lib/useReveal";
 import { useSectionActivity } from "@/lib/useSectionActivity";
-import { whenQuiet } from "@/lib/whenQuiet";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { openHireMe } from "@/lib/hireMe";
 import { MagneticNavGroup } from "@/components/ui/MagneticNavItem";
@@ -224,10 +223,12 @@ export default function DesktopPortfolio() {
   const [activeSection, setActiveSection] = useState<string>("hero");
   const [menuOpen, setMenuOpen] = useState(false);
   const [hireMeLoaded, setHireMeLoaded] = useState(false);
-  // Load and mount the Hire Me panel (closed) once the intro is done and the
-  // browser is idle, so the first click opens it at once with its warp,
-  // instead of downloading and building it then.
-  useEffect(() => whenQuiet(() => setHireMeLoaded(true)), []);
+  // Load and mount the Hire Me panel (closed) while the intro still covers the
+  // page, so it opens with its warp from the very first click.
+  useEffect(() => {
+    const timer = setTimeout(() => setHireMeLoaded(true), 0);
+    return () => clearTimeout(timer);
+  }, []);
   useSectionActivity();
 
   // Compact-nav menu: Escape and taps outside the nav close it
