@@ -56,7 +56,7 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
       aria-modal={isCaptureMode ? undefined : "true"}
       aria-labelledby={isCaptureMode ? undefined : "hire-me-title"}
       tabIndex={-1}
-      className={`relative w-full max-w-[1100px] max-h-[90vh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-[28px] md:rounded-[36px] border border-[var(--border-medium)] p-6 md:p-8 shadow-[0_25px_70px_rgba(0,0,0,0.6),0_0_35px_rgba(var(--gold-rgb),0.15)] custom-scrollbar bg-[var(--bg-card)]`}
+      className={`relative w-full max-w-[1100px] max-h-[90vh] lg:w-auto lg:max-w-none lg:max-h-[97vh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-[28px] md:rounded-[36px] border border-[var(--border-medium)] p-6 md:p-8 lg:py-4 lg:pl-10 lg:pr-[72px] shadow-[0_25px_70px_rgba(0,0,0,0.6),0_0_35px_rgba(var(--gold-rgb),0.15)] custom-scrollbar bg-[var(--bg-card)]`}
     >
 
       {/* Ambient gold glow in the top corner. A radial gradient, not a blur
@@ -76,15 +76,13 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
         type="button"
         onClick={onClose}
         aria-label="Close modal"
-        className={`absolute top-6 right-6 md:top-8 md:right-8 z-[60] group flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--fg-mute)] transition-all duration-200 hover:border-gold-lo/50 hover:bg-gold/10 hover:text-[var(--amber)] ${
-          "bg-[var(--bg-elev)]/80"
-        }`}
+        className="group gold-metal absolute right-6 top-6 z-[60] flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gold-lo/60 text-[#14181c] shadow-[0_2px_10px_rgba(var(--gold-rgb),0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-lo md:right-8 md:top-8 lg:right-[18px] lg:top-5"
       >
-        <X className="h-4 w-4 transition-transform duration-200 group-hover:rotate-90" />
+        <X aria-hidden="true" strokeWidth={2.5} className="h-4 w-4 transition-transform duration-200 group-hover:rotate-90" />
       </button>
 
       {/* Two Column Layout Grid */}
-      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-10 md:gap-14 items-center">
+      <div className="relative z-10 grid grid-cols-1 gap-10 md:gap-14 lg:grid-cols-[clamp(340px,30vw,460px)_auto] lg:gap-10 items-center">
         
         {/* LEFT COLUMN - CONTACT FORM */}
         <div className="flex flex-col">
@@ -205,6 +203,16 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
             {!isCaptureMode && submitError && <p role="alert" className="text-sm text-red-600">{submitError}</p>}
             {!isCaptureMode && formState === "success" && <p role="status" className="text-sm text-[var(--fg-primary)]">Thanks! Your inquiry has been sent.</p>}
 
+            {/* Download Resume Button */}
+            <div className="flex justify-center">
+              <Magnetic strength={0.3}>
+                <a href={identity.resume} download="Prajit_Balaji_Resume.pdf" className="font-syne group flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--fg-mute)] px-4 py-2">
+                  <Download className="h-4 w-4" />
+                  DOWNLOAD MY RESUME
+                </a>
+              </Magnetic>
+            </div>
+
             {/* Subtle direct email hint */}
             <div className="pt-1 text-center">
               <span className="text-[11px] text-[var(--fg-mute)]/75 font-syne">
@@ -217,9 +225,11 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
 
         {/* RIGHT COLUMN - RESUME PREVIEW */}
         <div className="flex flex-col pt-4 lg:pt-0 w-full items-center justify-center">
-          {/* Resume Card */}
+          {/* Resume Card. On wide screens it is as tall as the window allows
+              (97vh less the panel's padding and border), unless the form
+              beside it leaves too little width. */}
           <div 
-            className="relative w-full max-w-[412px] mx-auto rounded-[16px] bg-white shadow-[0_4px_24px_rgba(0,0,0,0.08)] overflow-hidden" 
+            className="relative w-full max-w-[640px] lg:max-w-none lg:w-[min(calc((97vh-34px)*210/297),calc(100vw-clamp(340px,30vw,460px)-190px))] mx-auto rounded-[16px] bg-white shadow-[0_4px_24px_rgba(0,0,0,0.08)] overflow-hidden" 
             style={{ aspectRatio: "210 / 297" }} // A4, like the PDF
           >
             {/* A rendered image of the resume's first page. The PDF used to sit
@@ -235,16 +245,6 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
               className="absolute inset-0 h-full w-full object-cover object-top"
             />
             <div className="absolute inset-0 z-10" />
-          </div>
-
-          {/* Download Resume Button */}
-          <div className="mt-5 flex justify-center shrink-0">
-            <Magnetic strength={0.3}>
-              <a href={identity.resume} download="Prajit_Balaji_Resume.pdf" className="font-syne group flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--fg-mute)] px-4 py-2">
-                <Download className="h-4 w-4" />
-                DOWNLOAD MY RESUME
-              </a>
-            </Magnetic>
           </div>
         </div>
       </div>
@@ -298,6 +298,8 @@ export function HireMeModal() {
 
   const [submitError, setSubmitError] = useState("");
   const submittingRef = useRef(false);
+  /** Whether the current press began outside the panel. */
+  const pressedOutsideRef = useRef(false);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const hiddenCaptureRef = useRef<HTMLDivElement>(null);
@@ -327,7 +329,9 @@ export function HireMeModal() {
       skipAutoScale: true,
       width: el.offsetWidth + SHADOW_BLEED * 2,
       height: el.offsetHeight + SHADOW_BLEED * 2,
-      style: { margin: `${SHADOW_BLEED}px`, visibility: "visible", opacity: "1" },
+      // The panel keeps its own size: `width`/`height` above would otherwise
+      // stretch it over the margin, cutting off its far edge.
+      style: { margin: `${SHADOW_BLEED}px`, width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px`, overflow: "hidden", visibility: "visible", opacity: "1" },
     });
   }, []);
 
@@ -341,6 +345,7 @@ export function HireMeModal() {
       genie = new Genie(dialog, genieOrigin, {
         duration: 560,
         bleed: SHADOW_BLEED,
+        glow: getComputedStyle(document.documentElement).getPropertyValue("--gold-rgb").trim() || undefined,
         onOpened: () => setSettled(true),
         // Unlock scroll etc. only after the close has finished: the unlock
         // re-lays out the whole page, which stalled the close's first frames.
@@ -465,6 +470,33 @@ export function HireMeModal() {
     };
   }, [settled, contentKey, snapshot]);
 
+  // The panel's layout follows the window, so a resize (or a rotated phone)
+  // needs a new snapshot, open or closed.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        setScrollbarWidth(window.innerWidth - document.documentElement.clientWidth);
+        const dialog = dialogRef.current;
+        const genie = genieRef.current;
+        if (!dialog || !genie?.ready) return;
+        const key = contentKeyRef.current;
+        snapshot(dialog)
+          .then((canvas) => {
+            genie.setSnapshot(canvas);
+            snapshotKeyRef.current = key;
+          })
+          .catch(() => {});
+      }, 300);
+    };
+    window.addEventListener("resize", refresh);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", refresh);
+    };
+  }, [snapshot]);
+
   // Escape closes; Tab stays inside the dialog; focus returns to the opener.
   useEffect(() => {
     if (!isOpen) return;
@@ -495,7 +527,8 @@ export function HireMeModal() {
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      const returnTarget = opener?.getClientRects().length ? opener : document.querySelector<HTMLElement>('[aria-controls="site-menu"]');
+      // The compact menu closes as the panel opens, taking its own Hire Me item with it.
+      const returnTarget = opener?.getClientRects().length && !opener.closest("#site-menu") ? opener : document.querySelector<HTMLElement>('[aria-controls="site-menu"]');
       returnTarget?.focus({ preventScroll: true });
     };
   }, [isOpen]);
@@ -575,7 +608,7 @@ export function HireMeModal() {
         <div
           aria-hidden="true"
           inert
-          className="fixed top-0 bottom-0 left-0 z-[-9999] pointer-events-none flex items-center justify-center p-4 sm:p-6 md:p-8"
+          className="fixed top-0 bottom-0 left-0 z-[-9999] pointer-events-none flex items-center justify-center p-4 sm:p-6 md:p-8 lg:p-0"
           style={layerStyle}
         >
           <ModalContent
@@ -594,8 +627,13 @@ export function HireMeModal() {
       <div
         aria-hidden={!isOpen}
         inert={!isOpen}
-        className={"native-cursor fixed top-0 bottom-0 left-0 z-[100] flex items-center justify-center p-4 sm:p-6 md:p-8 " + (isOpen ? "pointer-events-auto" : "pointer-events-none")}
+        className={"native-cursor fixed top-0 bottom-0 left-0 z-[100] flex items-center justify-center p-4 sm:p-6 md:p-8 lg:p-0 " + (isOpen ? "pointer-events-auto" : "pointer-events-none")}
         style={layerStyle}
+        // A click outside the panel closes it. The press must start outside too,
+        // so dragging a text selection out of a field doesn't, and the second
+        // half of a double-click on Hire Me is ignored.
+        onPointerDown={(e) => { pressedOutsideRef.current = e.target === e.currentTarget; }}
+        onClick={(e) => { if (e.target === e.currentTarget && pressedOutsideRef.current && e.detail < 2) onClose(); }}
       >
         <ModalContent
           name={name}
