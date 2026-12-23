@@ -76,9 +76,11 @@ const ModalContent = React.forwardRef<HTMLDivElement, {
         type="button"
         onClick={onClose}
         aria-label="Close modal"
-        className="group gold-metal absolute right-6 top-6 z-[60] flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gold-lo/60 text-[#14181c] shadow-[0_2px_10px_rgba(var(--gold-rgb),0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-lo md:right-8 md:top-8 lg:right-[18px] lg:top-5"
+        className={`absolute top-6 right-6 md:top-8 md:right-8 lg:right-[18px] lg:top-5 z-[60] group flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--fg-mute)] transition-all duration-200 hover:border-gold-lo/50 hover:bg-gold/10 hover:text-[var(--amber)] ${
+          "bg-[var(--bg-elev)]/80"
+        }`}
       >
-        <X aria-hidden="true" strokeWidth={2.5} className="h-4 w-4 transition-transform duration-200 group-hover:rotate-90" />
+        <X className="h-4 w-4 transition-transform duration-200 group-hover:rotate-90" />
       </button>
 
       {/* Two Column Layout Grid */}
@@ -298,8 +300,6 @@ export function HireMeModal() {
 
   const [submitError, setSubmitError] = useState("");
   const submittingRef = useRef(false);
-  /** Whether the current press began outside the panel. */
-  const pressedOutsideRef = useRef(false);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const hiddenCaptureRef = useRef<HTMLDivElement>(null);
@@ -329,9 +329,7 @@ export function HireMeModal() {
       skipAutoScale: true,
       width: el.offsetWidth + SHADOW_BLEED * 2,
       height: el.offsetHeight + SHADOW_BLEED * 2,
-      // The panel keeps its own size: `width`/`height` above would otherwise
-      // stretch it over the margin, cutting off its far edge.
-      style: { margin: `${SHADOW_BLEED}px`, width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px`, overflow: "hidden", visibility: "visible", opacity: "1" },
+      style: { margin: `${SHADOW_BLEED}px`, visibility: "visible", opacity: "1" },
     });
   }, []);
 
@@ -345,7 +343,6 @@ export function HireMeModal() {
       genie = new Genie(dialog, genieOrigin, {
         duration: 560,
         bleed: SHADOW_BLEED,
-        glow: getComputedStyle(document.documentElement).getPropertyValue("--gold-rgb").trim() || undefined,
         onOpened: () => setSettled(true),
         // Unlock scroll etc. only after the close has finished: the unlock
         // re-lays out the whole page, which stalled the close's first frames.
@@ -470,33 +467,6 @@ export function HireMeModal() {
     };
   }, [settled, contentKey, snapshot]);
 
-  // The panel's layout follows the window, so a resize (or a rotated phone)
-  // needs a new snapshot, open or closed.
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const refresh = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        setScrollbarWidth(window.innerWidth - document.documentElement.clientWidth);
-        const dialog = dialogRef.current;
-        const genie = genieRef.current;
-        if (!dialog || !genie?.ready) return;
-        const key = contentKeyRef.current;
-        snapshot(dialog)
-          .then((canvas) => {
-            genie.setSnapshot(canvas);
-            snapshotKeyRef.current = key;
-          })
-          .catch(() => {});
-      }, 300);
-    };
-    window.addEventListener("resize", refresh);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("resize", refresh);
-    };
-  }, [snapshot]);
-
   // Escape closes; Tab stays inside the dialog; focus returns to the opener.
   useEffect(() => {
     if (!isOpen) return;
@@ -527,8 +497,7 @@ export function HireMeModal() {
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      // The compact menu closes as the panel opens, taking its own Hire Me item with it.
-      const returnTarget = opener?.getClientRects().length && !opener.closest("#site-menu") ? opener : document.querySelector<HTMLElement>('[aria-controls="site-menu"]');
+      const returnTarget = opener?.getClientRects().length ? opener : document.querySelector<HTMLElement>('[aria-controls="site-menu"]');
       returnTarget?.focus({ preventScroll: true });
     };
   }, [isOpen]);
@@ -629,11 +598,6 @@ export function HireMeModal() {
         inert={!isOpen}
         className={"native-cursor fixed top-0 bottom-0 left-0 z-[100] flex items-center justify-center p-4 sm:p-6 md:p-8 lg:p-0 " + (isOpen ? "pointer-events-auto" : "pointer-events-none")}
         style={layerStyle}
-        // A click outside the panel closes it. The press must start outside too,
-        // so dragging a text selection out of a field doesn't, and the second
-        // half of a double-click on Hire Me is ignored.
-        onPointerDown={(e) => { pressedOutsideRef.current = e.target === e.currentTarget; }}
-        onClick={(e) => { if (e.target === e.currentTarget && pressedOutsideRef.current && e.detail < 2) onClose(); }}
       >
         <ModalContent
           name={name}
