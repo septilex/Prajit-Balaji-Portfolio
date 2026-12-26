@@ -75,12 +75,13 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="preconnect" href="https://api.fontshare.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://cdn.fontshare.com" crossOrigin="" />
-        {/* Intro preloader font — listed first so it wins the race */}
-        <link
-          rel="stylesheet"
-          crossOrigin="anonymous"
-          href="https://fonts.googleapis.com/css2?family=Montenegrin+Gothic+One&display=swap"
-        />
+        {/* Intro font and pictures: only where the intro plays (components/intro.module.css) */}
+        <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/font/montenegrin-gothic-one.woff2" media="(min-width: 1200px) and (prefers-reduced-motion: no-preference)" />
+        <link rel="preload" as="image" type="image/svg+xml" href="/intro-crack.svg" fetchPriority="high" media="(min-width: 1200px) and (prefers-reduced-motion: no-preference)" />
+        <link rel="preload" as="image" type="image/svg+xml" href="/intro-vein.svg" fetchPriority="high" media="(min-width: 1200px) and (prefers-reduced-motion: no-preference)" />
+        <link rel="preload" as="image" type="image/webp" href="/textures/gold.webp" fetchPriority="high" media="(min-width: 1200px) and (prefers-reduced-motion: no-preference)" />
+        <link rel="preload" as="image" type="image/webp" href="/textures/marble-page.webp" fetchPriority="high" media="(min-width: 1200px) and (prefers-reduced-motion: no-preference)" />
+        <link rel="preload" as="image" type="image/webp" href="/textures/marble-veins.webp" fetchPriority="high" media="(min-width: 1200px) and (prefers-reduced-motion: no-preference)" />
         <link
           rel="stylesheet"
           crossOrigin="anonymous"

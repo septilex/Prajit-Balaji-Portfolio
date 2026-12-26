@@ -7,10 +7,22 @@ import s from "./intro.module.css";
 const WORDS = ["Innovating,", "Empowering,", "Delivering."];
 const PERCENT = Array.from({ length: 11 }, (_, i) => `${i * 10}%`);
 
-// Long enough for the words to land and the bar to reach 90%.
+// Long enough for the words to land and the gold to reach 90%.
 const MIN_TIME = 1900;
 // Never hold a visitor on a slow connection longer than this.
 const MAX_TIME = 7000;
+
+function Words({ gold = false }: { gold?: boolean }) {
+  return (
+    <div className={`${s.row} ${gold ? s.gold : ""}`}>
+      {WORDS.map((word, i) => (
+        <span key={word} className={s.slot}>
+          <span className={`${s.word} ${gold ? "gold-text" : ""}`} style={{ "--i": i } as React.CSSProperties}>{word}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
 
 /**
  * Desktop intro. It is part of the server HTML and moves only with CSS transform
@@ -76,21 +88,20 @@ export function IntroPreloader() {
   if (stage === "gone") return null;
   return (
     <div ref={rootRef} className={`${s.curtain} ${stage === "leaving" ? s.leaving : ""}`} aria-hidden="true">
+      {/* The words are the loading bar: carved in the marble, then filled with gold
+          from left to right, in step with the crack running below them. */}
       <div className={s.words}>
-        {WORDS.map((word, i) => (
-          <span key={word} className={s.slot}>
-            <span className={s.word} style={{ "--i": i } as React.CSSProperties}>{word}</span>
-          </span>
-        ))}
+        <Words />
+        <div className={s.window}><div className={s.still}><Words gold /></div></div>
       </div>
-      <div className={s.loader}>
-        <div className={s.labels}>
-          <span>LOADING</span>
+      <div className={s.crack}>
+        <div className={s.window}><div className={s.still}><div className={s.vein} /></div></div>
+        <div className={s.head}>
+          <span className={s.spark} />
           <span className={s.percent}>
             <span>{PERCENT.map((value) => <span key={value}>{value}</span>)}</span>
           </span>
         </div>
-        <div className={s.track}><div className={s.columns}><div className={s.cover} /></div></div>
       </div>
     </div>
   );

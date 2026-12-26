@@ -1,6 +1,14 @@
 /* Only transform and opacity are animated here, so the compositor can run the
    whole intro while the main thread is busy mounting the page. */
 
+/* "block": the words stay hidden for the moment the font needs, instead of
+   flashing up in another typeface. Preloaded in app/layout.tsx. */
+@font-face {
+  font-family: "Montenegrin Gothic One";
+  src: url("/font/montenegrin-gothic-one.woff2") format("woff2");
+  font-display: block;
+}
+
 .curtain {
   position: fixed;
   inset: 0;
@@ -9,11 +17,14 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 32px;
+  gap: calc(var(--w) * 0.012);
+  --w: clamp(390px, 30vw, 590px); /* width of the words and of the crack */
   color: #000;
+  /* The page's own marble and gold veins (.marble-page), without its grid, placed
+     so that its calm part lies behind the words */
   background:
-    linear-gradient(to right, rgba(var(--ink-rgb), 0.06) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(to bottom, rgba(var(--ink-rgb), 0.06) 1px, transparent 1px) 0 0 / 24px 24px,
+    url("/textures/marble-veins.webp") 50% calc(50vh - 900px) / 2000px 1700px,
+    url("/textures/marble-page.webp") calc(50vw - 933px) calc(50vh - 517px) / 1400px 1400px,
     #f4f1ea;
   user-select: none;
   will-change: transform;
@@ -21,68 +32,164 @@
 /* 450ms + 700ms are mirrored in IntroPreloader.tsx */
 .leaving { animation: lift 0.7s cubic-bezier(0.76, 0, 0.24, 1) 0.45s forwards; }
 
-.words {
+.words { position: relative; width: max-content; transform: scaleX(1.15); }
+.row {
   display: flex;
-  gap: 12px;
-  font-family: "Montenegrin Gothic One", sans-serif;
-  font-size: 1.875rem;
+  gap: 0.4em;
+  padding: 0 0.1em;
+  font: 1em/1.1 "Montenegrin Gothic One", sans-serif;
+  font-size: calc(var(--w) * 0.05);
   letter-spacing: -0.02em;
-  transform: scaleX(1.15);
+  white-space: nowrap;
+  /* Carved into the stone, not yet filled */
+  color: rgba(74, 66, 54, 0.27);
+  text-shadow: 0 1px 0 #fff, 0 -1px 0 rgba(74, 66, 54, 0.14);
 }
-.slot { display: block; overflow: hidden; padding: 4px 0; line-height: 1.1; }
+.gold { text-shadow: none; }
+.slot { display: block; overflow: hidden; padding: 0.12em 0; }
 .word {
   display: block;
+  padding: 0 0.04em;
+  margin: 0 -0.04em;
   will-change: transform, opacity;
-  animation: word-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) calc(0.1s + var(--i) * 0.15s) backwards;
+  animation: word-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) calc(0.05s + var(--i) * 0.08s) backwards;
 }
-.leaving .word { animation: word-out 0.4s cubic-bezier(0.76, 0, 0.24, 1) calc(0.12s + var(--i) * 0.05s) forwards; }
+.leaving .word { animation: word-out 0.4s cubic-bezier(0.76, 0, 0.24, 1) calc(0.26s + var(--i) * 0.05s) forwards; }
 
-.loader {
-  width: 24rem;
-  font: 10px/14px "Courier New", monospace;
-  color: rgba(var(--ink-rgb), 0.55);
-  animation: fade-in 0.4s ease-out 0.2s backwards;
-}
-.leaving .loader { animation: fade-out 0.25s ease-in 0.25s forwards; }
-.labels { display: flex; justify-content: space-between; margin-bottom: 12px; padding: 0 2px; letter-spacing: 0.35em; }
-.percent { height: 14px; overflow: hidden; letter-spacing: 0.2em; text-align: right; }
-.percent > span { display: block; will-change: transform; animation: count 1.4s steps(9) 0.3s both; }
-.percent > span > span { display: block; height: 14px; }
-.leaving .percent > span { animation: none; transform: translateY(-140px); }
+/* What is filled so far is seen through a window. It slides right while its
+   contents slide left by the same amount, so they stay put and only the edge of
+   the gold moves. */
+.window { position: absolute; inset: 0; overflow: hidden; will-change: transform; animation: slide 1.4s linear 0.35s both; }
+.still { position: absolute; inset: 0; will-change: transform; animation: slide-back 1.4s linear 0.35s both; }
+.leaving .window { animation: slide-rest 0.24s ease-out both; }
+.leaving .still { animation: slide-back-rest 0.24s ease-out both; }
 
-.track {
-  height: 12px;
-  padding: 2px;
-  border: 1px solid rgba(var(--ink-rgb), 0.18);
-  border-radius: 2px;
-}
-/* 24 painted columns (15.75px each), uncovered one at a time by a panel sliding right. */
-.columns {
+/* A crack in the marble that fills with glowing gold. It is exactly as wide
+   as the words, so both fill in step. */
+.crack {
   position: relative;
-  width: 378px;
-  height: 100%;
-  overflow: hidden;
-  background: repeating-linear-gradient(to right,
-    #d09d4b 0 13.75px, transparent 0 15.75px,
-    #978f86 0 29.5px, transparent 0 31.5px,
-    #978f86 0 45.25px, transparent 0 47.25px);
+  width: var(--w);
+  height: calc(var(--w) / 12);
+  background: url("/intro-crack.svg") center / 100% 100% no-repeat;
+  animation: fade-in 0.5s ease-out 0.1s backwards;
 }
-.cover {
+.vein { width: 100%; height: 100%; background: url("/intro-vein.svg") center / 100% 100% no-repeat; }
+.leaving .crack { animation: fade-out 0.25s ease-in 0.34s forwards; }
+
+/* The molten tip, with the count travelling along underneath */
+.head { position: absolute; inset: 0; will-change: transform; animation: run 1.4s linear 0.35s both; }
+/* Its light, reaching up to the edge of the gold in the words */
+.head::before {
+  content: "";
   position: absolute;
-  inset: 0;
-  background: #f4f1ea;
-  will-change: transform;
-  animation: uncover 1.4s steps(22) 0.3s both;
+  left: calc(var(--w) * -0.04);
+  bottom: calc(var(--w) * -0.03);
+  width: calc(var(--w) * 0.08);
+  height: calc(var(--w) * 0.19);
+  background: radial-gradient(closest-side, rgba(255, 200, 96, 0.34), rgba(255, 200, 96, 0.12) 50%, transparent);
 }
-.leaving .cover { animation: none; transform: translateX(100%); }
+.spark { position: absolute; left: 0; top: 50%; animation: follow 1.4s linear 0.35s both; }
+.spark::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fffaf0;
+  box-shadow: 0 0 4px 1px #f6bd52, 0 0 12px 4px rgba(240, 168, 46, 0.45);
+}
+.percent {
+  position: absolute;
+  left: -40px;
+  width: 80px;
+  top: calc(50% + var(--w) * 0.032);
+  height: 16px;
+  overflow: hidden;
+  font: 600 10px/16px "Courier New", monospace;
+  letter-spacing: 0.12em;
+  text-align: center;
+  color: #805823;
+}
+.percent > span { display: block; will-change: transform; animation: count 1.4s steps(9) 0.35s both; }
+.percent > span > span { display: block; height: 16px; }
+.leaving .head { animation: run-rest 0.24s ease-out both; }
+.leaving .spark { animation: settle 0.24s ease-out both; }
+.leaving .percent > span { animation: none; transform: translateY(-160px); }
 
 @keyframes lift { to { transform: translateY(-100%); } }
-@keyframes word-in { from { transform: translateY(45px); opacity: 0; } }
-@keyframes word-out { to { transform: translateY(-45px); opacity: 0; } }
+@keyframes word-in { from { transform: translateY(110%); opacity: 0; } }
+@keyframes word-out { to { transform: translateY(-110%); opacity: 0; } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
-@keyframes count { to { transform: translateY(-126px); } }
-@keyframes uncover { to { transform: translateX(346.5px); } }
+@keyframes count { to { transform: translateY(-144px); } }
+/* The gold stops at 90% and runs to the end when the page is ready */
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(-10%); } }
+@keyframes slide-back { from { transform: translateX(100%); } to { transform: translateX(10%); } }
+@keyframes slide-rest { from { transform: translateX(-10%); } }
+@keyframes slide-back-rest { from { transform: translateX(10%); } }
+@keyframes run { to { transform: translateX(90%); } }
+@keyframes run-rest { from { transform: translateX(90%); } to { transform: translateX(100%); } }
+@keyframes settle { from { transform: translateY(calc(var(--w) * -0.00626)); } }
+/* Heights of the crack along its way */
+@keyframes follow {
+  0% { transform: translateY(calc(var(--w) * 0.00000)); }
+  1.852% { transform: translateY(calc(var(--w) * 0.00247)); }
+  3.704% { transform: translateY(calc(var(--w) * 0.00488)); }
+  5.556% { transform: translateY(calc(var(--w) * 0.00358)); }
+  7.407% { transform: translateY(calc(var(--w) * 0.00314)); }
+  9.259% { transform: translateY(calc(var(--w) * 0.00246)); }
+  11.11% { transform: translateY(calc(var(--w) * 0.00278)); }
+  12.96% { transform: translateY(calc(var(--w) * 0.00604)); }
+  14.81% { transform: translateY(calc(var(--w) * 0.00431)); }
+  16.67% { transform: translateY(calc(var(--w) * 0.00590)); }
+  18.52% { transform: translateY(calc(var(--w) * -0.00019)); }
+  20.37% { transform: translateY(calc(var(--w) * -0.00642)); }
+  22.22% { transform: translateY(calc(var(--w) * 0.00031)); }
+  24.07% { transform: translateY(calc(var(--w) * 0.00954)); }
+  25.93% { transform: translateY(calc(var(--w) * 0.00446)); }
+  27.78% { transform: translateY(calc(var(--w) * -0.00099)); }
+  29.63% { transform: translateY(calc(var(--w) * -0.00406)); }
+  31.48% { transform: translateY(calc(var(--w) * -0.00523)); }
+  33.33% { transform: translateY(calc(var(--w) * -0.00674)); }
+  35.19% { transform: translateY(calc(var(--w) * -0.00787)); }
+  37.04% { transform: translateY(calc(var(--w) * -0.00719)); }
+  38.89% { transform: translateY(calc(var(--w) * -0.00671)); }
+  40.74% { transform: translateY(calc(var(--w) * -0.00491)); }
+  42.59% { transform: translateY(calc(var(--w) * -0.00618)); }
+  44.44% { transform: translateY(calc(var(--w) * -0.00518)); }
+  46.3% { transform: translateY(calc(var(--w) * -0.00163)); }
+  48.15% { transform: translateY(calc(var(--w) * 0.00385)); }
+  50% { transform: translateY(calc(var(--w) * 0.00196)); }
+  51.85% { transform: translateY(calc(var(--w) * -0.00242)); }
+  53.7% { transform: translateY(calc(var(--w) * -0.00355)); }
+  55.56% { transform: translateY(calc(var(--w) * 0.00224)); }
+  57.41% { transform: translateY(calc(var(--w) * 0.00667)); }
+  59.26% { transform: translateY(calc(var(--w) * 0.00585)); }
+  61.11% { transform: translateY(calc(var(--w) * 0.00432)); }
+  62.96% { transform: translateY(calc(var(--w) * 0.00317)); }
+  64.81% { transform: translateY(calc(var(--w) * 0.00475)); }
+  66.67% { transform: translateY(calc(var(--w) * 0.00115)); }
+  68.52% { transform: translateY(calc(var(--w) * 0.00236)); }
+  70.37% { transform: translateY(calc(var(--w) * 0.00355)); }
+  72.22% { transform: translateY(calc(var(--w) * 0.00411)); }
+  74.07% { transform: translateY(calc(var(--w) * 0.00754)); }
+  75.93% { transform: translateY(calc(var(--w) * 0.00651)); }
+  77.78% { transform: translateY(calc(var(--w) * 0.00285)); }
+  79.63% { transform: translateY(calc(var(--w) * -0.00136)); }
+  81.48% { transform: translateY(calc(var(--w) * -0.00445)); }
+  83.33% { transform: translateY(calc(var(--w) * -0.00604)); }
+  85.19% { transform: translateY(calc(var(--w) * -0.00725)); }
+  87.04% { transform: translateY(calc(var(--w) * -0.00509)); }
+  88.89% { transform: translateY(calc(var(--w) * -0.00613)); }
+  90.74% { transform: translateY(calc(var(--w) * -0.00844)); }
+  92.59% { transform: translateY(calc(var(--w) * -0.00880)); }
+  94.44% { transform: translateY(calc(var(--w) * -0.00809)); }
+  96.3% { transform: translateY(calc(var(--w) * -0.00662)); }
+  98.15% { transform: translateY(calc(var(--w) * -0.00710)); }
+  100% { transform: translateY(calc(var(--w) * -0.00626)); }
+}
 
 /* Same breakpoint as app/page.tsx: the mobile presentation has no intro. */
 @media (max-width: 1199.98px), (prefers-reduced-motion: reduce) {
