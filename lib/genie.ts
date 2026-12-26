@@ -1,15 +1,18 @@
 /**
  * A macOS "Genie" warp between an element and an origin (e.g. a button).
  *
- * The funnel geometry is adapted from genie-web (MIT,
- * https://github.com/jazzychad/MeshWarpEffect via genie-web). What differs is
- * everything around it, which is where that library lagged:
+ * The warp itself (each row's delay and easing, and the glow at the origin) is
+ * the one in UI Layouts' Mac Genie Effect
+ * (https://www.ui-layouts.com/components/mac-genie). That component draws one
+ * canvas strip per pixel row of a small window; here the same row equations
+ * move the rows of a WebGL mesh, so a full-size panel stays sharp and cheap.
+ *
+ * What surrounds the warp is built to avoid stalls:
  *
  * - The WebGL canvas covers only the box the animation passes through, not the
  *   whole viewport, has no MSAA, and is created, sized and given its texture
- *   ahead of time. genie-web resized a full-screen, antialiased canvas from
- *   1×1 at the start of every animation and back to 1×1 at the end; on an
- *   integrated GPU each of those cost 0.3–1s.
+ *   ahead of time: resizing a full-screen canvas around every animation cost
+ *   0.3–1s on an integrated GPU.
  * - The snapshot is uploaded when it changes, never during a click.
  * - Opening and closing are one timeline: reversing mid-way continues from the
  *   current frame instead of queueing behind the running animation.
@@ -18,7 +21,6 @@
  */
 
 type Rect = { left: number; top: number; right: number; bottom: number; width: number; height: number };
-type Side = "top" | "right" | "bottom" | "left";
 
 export type GenieOptions = {
   /** Milliseconds for a full open or close. */
@@ -28,6 +30,8 @@ export type GenieOptions = {
    * shadow). The warped picture covers the element's box grown by this much.
    */
   bleed?: number;
+  /** Colour ("r, g, b") of the soft glow at the origin as the element lands in it. */
+  glow?: string;
   /**
    * Called shortly after the element is fully open and visible, once the
    * hand-off frames have been painted (so work done here can't stall them).
@@ -40,97 +44,83 @@ export type GenieOptions = {
 };
 
 const COLS = 20;
-const ROWS = 48;
-/** When the funnel mouth finishes pinching (fraction of the timeline). */
-const SLIDE_END = 0.5;
-/** When the body starts sliding toward the origin. */
-const TRANSLATE_START = 0.38;
-/** When the mesh starts fading out near the origin. */
-const FADE_START = 0.88;
+const ROWS = 80;
+/** How long the farthest row waits before it narrows / travels (fraction of the timeline). */
+const NARROW_DELAY = 0.65;
+const TRAVEL_DELAY = 0.2;
+/** Width of the collapsed element, as a fraction of the origin's width. */
+const MOUTH = 0.5;
+/** The glow at the origin: its radius in px, when it starts, and its peak opacity. */
+const GLOW_RADIUS = 55;
+const GLOW_START = 0.75;
+const GLOW_PEAK = 0.3;
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const curve = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const easeInQuad = (t: number) => t * t;
 
 function toRect(r: DOMRect): Rect {
   return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
 }
 
-/** The side of `target` that faces `origin`. */
-function facingSide(target: Rect, origin: Rect): Side {
-  const dx = origin.left + origin.width / 2 - (target.left + target.width / 2);
-  const dy = origin.top + origin.height / 2 - (target.top + target.height / 2);
-  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? "right" : "left";
-  return dy >= 0 ? "bottom" : "top";
+/**
+ * Fill `out` with mesh vertex positions for progress `t`
+ * (0 = fully at `e`, the element; 1 = fully collapsed into `o`, the origin).
+ *
+ * Rows near the origin's height go first and the farthest go last, so the
+ * element pours into the origin through a curved neck. Works for an origin
+ * above, below or beside the element.
+ */
+function layoutMesh(t: number, e: Rect, o: Rect, out: Float32Array) {
+  const cx = o.left + o.width / 2;
+  const cy = o.top + o.height / 2;
+  const mouth = (o.width * MOUTH) / 2;
+  const toTop = Math.abs(e.top - cy);
+  const toBottom = Math.abs(e.bottom - cy);
+  const nearest = cy > e.top && cy < e.bottom ? 0 : Math.min(toTop, toBottom);
+  const reach = Math.max(Math.max(toTop, toBottom) - nearest, 1);
+  let k = 0;
+  for (let r = 0; r <= ROWS; r++) {
+    const y = lerp(e.top, e.bottom, r / ROWS);
+    const far = (Math.abs(y - cy) - nearest) / reach;
+    const wait = far * NARROW_DELAY;
+    const narrow = easeInOutCubic(clamp((t - wait) / (1 - wait), 0, 1));
+    const hold = far * TRAVEL_DELAY;
+    const travel = easeInQuad(clamp((t - hold) / (1 - hold), 0, 1));
+    const left = lerp(e.left, cx - mouth, narrow);
+    const right = lerp(e.right, cx + mouth, narrow);
+    const rowY = lerp(y, cy, travel);
+    for (let c = 0; c <= COLS; c++) {
+      out[k++] = lerp(left, right, c / COLS);
+      out[k++] = rowY;
+    }
+  }
 }
 
-/**
- * Fill `out` with mesh vertex positions for progress `p`
- * (0 = fully at `e`, the element; 1 = fully collapsed into `t`, the origin).
- */
-function layoutMesh(p: number, e: Rect, t: Rect, out: Float32Array, side: Side) {
-  const pinch = clamp(p / SLIDE_END, 0, 1);
-  const slide = clamp((p - TRANSLATE_START) / (1 - TRANSLATE_START), 0, 1);
+/** Fill `out` with the mesh laid flat over the glow's square around the origin. */
+function layoutGlow(o: Rect, out: Float32Array) {
+  const left = o.left + o.width / 2 - GLOW_RADIUS;
+  const top = o.top + o.height / 2 - GLOW_RADIUS;
   let k = 0;
-
-  if (side === "top" || side === "bottom") {
-    const toTop = side === "top";
-    let a: number, b: number;
-    if (toTop) {
-      const d = t.bottom - e.bottom;
-      a = Math.max(e.top + slide * d, t.top);
-      b = e.bottom + slide * d;
-    } else {
-      const d = t.top - e.top;
-      a = e.top + slide * d;
-      b = Math.min(e.bottom + slide * d, t.bottom);
-    }
-    const left = lerp(e.left, t.left, pinch);
-    const right = lerp(e.right, t.right, pinch);
-    const span = Math.max(toTop ? e.bottom - t.bottom : t.top - e.top, 1);
-    const wall = (y: number, from: number, to: number) =>
-      toTop
-        ? y >= e.bottom ? from : y <= t.bottom ? to : lerp(from, to, curve((e.bottom - y) / span))
-        : y <= e.top ? from : y >= t.top ? to : lerp(from, to, curve((y - e.top) / span));
-    for (let r = 0; r <= ROWS; r++) {
-      const y = lerp(a, b, r / ROWS);
-      const x0 = wall(y, e.left, left);
-      const x1 = wall(y, e.right, right);
-      for (let c = 0; c <= COLS; c++) {
-        out[k++] = lerp(x0, x1, c / COLS);
-        out[k++] = y;
-      }
-    }
-    return;
-  }
-
-  const toLeft = side === "left";
-  let a: number, b: number;
-  if (toLeft) {
-    const d = t.right - e.right;
-    a = Math.max(e.left + slide * d, t.left);
-    b = e.right + slide * d;
-  } else {
-    const d = t.left - e.left;
-    a = e.left + slide * d;
-    b = Math.min(e.right + slide * d, t.right);
-  }
-  const top = lerp(e.top, t.top, pinch);
-  const bottom = lerp(e.bottom, t.bottom, pinch);
-  const span = Math.max(toLeft ? e.right - t.right : t.left - e.left, 1);
-  const wall = (x: number, from: number, to: number) =>
-    toLeft
-      ? x >= e.right ? from : x <= t.right ? to : lerp(from, to, curve((e.right - x) / span))
-      : x <= e.left ? from : x >= t.left ? to : lerp(from, to, curve((x - e.left) / span));
   for (let r = 0; r <= ROWS; r++) {
     for (let c = 0; c <= COLS; c++) {
-      const x = lerp(a, b, c / COLS);
-      const y0 = wall(x, e.top, top);
-      const y1 = wall(x, e.bottom, bottom);
-      out[k++] = x;
-      out[k++] = lerp(y0, y1, r / ROWS);
+      out[k++] = left + (c / COLS) * GLOW_RADIUS * 2;
+      out[k++] = top + (r / ROWS) * GLOW_RADIUS * 2;
     }
   }
+}
+
+function glowImage(rgb: string) {
+  const image = document.createElement("canvas");
+  image.width = image.height = GLOW_RADIUS * 2;
+  const ctx = image.getContext("2d")!;
+  const g = ctx.createRadialGradient(GLOW_RADIUS, GLOW_RADIUS, 0, GLOW_RADIUS, GLOW_RADIUS, GLOW_RADIUS);
+  g.addColorStop(0, `rgba(${rgb}, 1)`);
+  g.addColorStop(1, `rgba(${rgb}, 0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, image.width, image.height);
+  return image;
 }
 
 const VERT = `
@@ -167,6 +157,8 @@ export class Genie {
   private readonly uRes: WebGLUniformLocation;
   private readonly uAlpha: WebGLUniformLocation;
   private readonly positions = new Float32Array((COLS + 1) * (ROWS + 1) * 2);
+  private readonly snapshotTex: WebGLTexture;
+  private readonly glowTex: WebGLTexture | null = null;
   private hasTexture = false;
 
   /** Timeline position: 0 = open (element shown), 1 = closed (at origin). */
@@ -177,7 +169,6 @@ export class Genie {
   private box: Rect | null = null;
   private target: Rect | null = null;
   private origin: Rect | null = null;
-  private side: Side = "top";
   private destroyed = false;
 
   constructor(
@@ -242,15 +233,24 @@ export class Genie {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
 
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const texture = () => {
+      const tex = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return tex;
+    };
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.clearColor(0, 0, 0, 0);
+    if (opts.glow) {
+      this.glowTex = texture();
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, glowImage(opts.glow));
+    }
+    this.snapshotTex = texture();
 
     this.uRes = gl.getUniformLocation(program, "u_res")!;
     this.uAlpha = gl.getUniformLocation(program, "u_alpha")!;
@@ -284,6 +284,7 @@ export class Genie {
   setSnapshot(image: HTMLCanvasElement) {
     if (this.destroyed) return;
     const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, this.snapshotTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
     this.hasTexture = true;
     // Warm up now, while nothing is animating: size the canvas and draw one
@@ -305,24 +306,28 @@ export class Genie {
     if (!o) return false;
     const b = this.opts.bleed ?? 0;
     const r = this.element.getBoundingClientRect();
-    const e: Rect = {
-      left: r.left - b, top: r.top - b, right: r.right + b, bottom: r.bottom + b,
-      width: r.width + 2 * b, height: r.height + 2 * b,
-    };
+    // On whole device pixels and at the snapshot's own size, as the browser
+    // paints the element: between pixels, the picture's text would blur.
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const x = Math.round(r.left * dpr) / dpr - b, y = Math.round(r.top * dpr) / dpr - b;
+    const ew = this.element.offsetWidth + 2 * b, eh = this.element.offsetHeight + 2 * b;
+    const e: Rect = { left: x, top: y, right: x + ew, bottom: y + eh, width: ew, height: eh };
     const t = toRect(o.getBoundingClientRect());
     if (e.width < 1 || e.height < 1) return false;
     const pad = 2;
-    const left = Math.floor(Math.min(e.left, t.left) - pad);
-    const top = Math.floor(Math.min(e.top, t.top) - pad);
-    const right = Math.ceil(Math.max(e.right, t.right) + pad);
-    const bottom = Math.ceil(Math.max(e.bottom, t.bottom) + pad);
+    const cx = t.left + t.width / 2, cy = t.top + t.height / 2;
+    const glow = this.glowTex ? GLOW_RADIUS : 0;
+    // Clipped to the viewport: nothing outside it can be seen.
+    const left = Math.max(Math.floor(Math.min(e.left, t.left, cx - glow) - pad), 0);
+    const top = Math.max(Math.floor(Math.min(e.top, t.top, cy - glow) - pad), 0);
+    const right = Math.min(Math.ceil(Math.max(e.right, t.right, cx + glow) + pad), window.innerWidth);
+    const bottom = Math.min(Math.ceil(Math.max(e.bottom, t.bottom, cy + glow) + pad), window.innerHeight);
+    if (right <= left || bottom <= top) return false;
     const box = { left, top, right, bottom, width: right - left, height: bottom - top };
     const shift = (r: Rect): Rect => ({ ...r, left: r.left - left, right: r.right - left, top: r.top - top, bottom: r.bottom - top });
     this.target = shift(e);
     this.origin = shift(t);
-    this.side = facingSide(e, t);
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.round(box.width * dpr), h = Math.round(box.height * dpr);
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
@@ -411,16 +416,24 @@ export class Genie {
   /** Draw the current frame; `alpha` overrides the opacity (for warm-up). */
   private draw(alpha?: number) {
     if (!this.target || !this.origin) return;
-    // Mostly quadratic: an opening (t: 1 → 0) leaves the origin briskly and
-    // eases into place; a closing (0 → 1) starts gently and speeds into the
-    // origin, like macOS. Not flat at t = 1, so the opening shows at once.
-    const p = 0.35 * this.t + 0.65 * this.t * this.t;
-    layoutMesh(p, this.target, this.origin, this.positions, this.side);
     const gl = this.gl;
     gl.clear(gl.COLOR_BUFFER_BIT);
+    layoutMesh(this.t, this.target, this.origin, this.positions);
+    this.drawMesh(this.snapshotTex, alpha ?? 1);
+    if (this.glowTex && this.t > GLOW_START) {
+      layoutGlow(this.origin, this.positions);
+      // Swells and dies away, so it never pops in or out.
+      const swell = Math.sin((Math.PI * (this.t - GLOW_START)) / (1 - GLOW_START));
+      this.drawMesh(this.glowTex, alpha ?? swell * GLOW_PEAK);
+    }
+  }
+
+  private drawMesh(texture: WebGLTexture, alpha: number) {
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.posBuf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.positions);
-    gl.uniform1f(this.uAlpha, alpha ?? (p < FADE_START ? 1 : 1 - (p - FADE_START) / (1 - FADE_START)));
+    gl.uniform1f(this.uAlpha, alpha);
     gl.drawElements(gl.TRIANGLES, COLS * ROWS * 6, gl.UNSIGNED_SHORT, 0);
   }
 
